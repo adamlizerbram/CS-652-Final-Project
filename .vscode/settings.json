@@ -3,28 +3,37 @@
   "files.trimTrailingWhitespace": true,
   "files.insertFinalNewline": true,
 
-  // Rollout videos, checkpoints, and cloned upstream repos are large; keep them out of the watcher and search.
+  // Large generated output stays out of the watcher; third_party stays searchable for reading upstream code.
   "files.watcherExclude": {
     "**/.venv*/**": true,
     "**/__pycache__/**": true,
-    "**/*checkpoint*/**": true,
+    "**/.ipynb_checkpoints/**": true,
+    "**/checkpoints/**": true,
     "**/*.egg-info/**": true,
+    "data/**": true,
+    "datasets/**": true,
     "**/wandb/**": true,
     "**/runs/**": true,
     "**/outputs/**": true,
+    "**/logs/**": true,
     "**/rollouts/**": true,
+    "**/gate_dumps/**": true,
     "**/third_party/**": true
   },
   "search.exclude": {
     "**/.venv*": true,
     "**/__pycache__": true,
-    "**/*checkpoint*": true,
+    "**/.ipynb_checkpoints": true,
+    "**/checkpoints": true,
     "**/*.egg-info": true,
+    "data": true,
+    "datasets": true,
     "**/wandb": true,
     "**/runs": true,
     "**/outputs": true,
+    "**/logs": true,
     "**/rollouts": true,
-    "**/third_party": true
+    "**/gate_dumps": true
   },
 
   "workbench.iconTheme": "material-icon-theme",

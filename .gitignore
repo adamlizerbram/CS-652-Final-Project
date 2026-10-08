@@ -1,0 +1,56 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.ruff_cache/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Environments and secrets
+.venv*/
+.env*
+!.env.example
+
+# Upstream repos (VLA-Adapter, StableVLA, LIBERO, LIBERO-Plus, TTF-VLA) are cloned here, not vendored
+third_party/
+
+# Model weights and checkpoints
+checkpoints/
+*.ckpt
+*.pt
+*.pth
+*.safetensors
+*.bin
+
+# Datasets (LIBERO demos, RLDS)
+/data/
+/datasets/
+*.hdf5
+tensorflow_datasets/
+
+# Experiment output; small result tables under results/ stay tracked
+wandb/
+runs/
+outputs/
+logs/
+rollouts/
+gate_dumps/
+*.mp4
+*.gif
+MUJOCO_LOG.TXT
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# OS
+.DS_Store
