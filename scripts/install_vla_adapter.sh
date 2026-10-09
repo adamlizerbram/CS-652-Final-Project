@@ -32,5 +32,5 @@ conda activate "$HOME/envs/vla-adapter"
 echo N | python -c "import libero.libero"   # first import prompts for paths; accept defaults
 
 for suite in Spatial Long; do
-  huggingface-cli download "VLA-Adapter/LIBERO-$suite" --local-dir "checkpoints/vla-adapter/LIBERO-$suite"
+  hf download "VLA-Adapter/LIBERO-$suite" --local-dir "checkpoints/vla-adapter/LIBERO-$suite"
 done
