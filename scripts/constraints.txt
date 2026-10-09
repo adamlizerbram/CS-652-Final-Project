@@ -1,0 +1,2 @@
+# torch 2.2 and tensorflow 2.15 are built against numpy 1.x.
+numpy<2

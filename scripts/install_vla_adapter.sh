@@ -17,10 +17,14 @@ eval "$(conda shell.bash hook)"
 [ -d "$HOME/envs/vla-adapter" ] || conda create -y -q -p "$HOME/envs/vla-adapter" python=3.10.16
 conda activate "$HOME/envs/vla-adapter"
 
-pip install -q torch==2.2.0 torchvision==0.17.0 torchaudio==2.2.0 --index-url https://download.pytorch.org/whl/cu121
-pip install -q -e third_party/VLA-Adapter -e third_party/LIBERO
-pip install -q -r third_party/VLA-Adapter/experiments/robot/libero/libero_requirements.txt
-pip install -q imagecorruptions ipykernel
+C="-c $PROJECT_ROOT/scripts/constraints.txt"
+pip install -q $C torch==2.2.0 torchvision==0.17.0 torchaudio==2.2.0 --index-url https://download.pytorch.org/whl/cu121
+pip install -q $C -e third_party/VLA-Adapter
+# LIBERO's top-level package has no __init__.py, so a PEP 660 editable install maps nothing.
+pip install -q $C -e third_party/LIBERO --config-settings editable_mode=compat
+pip install -q $C -r third_party/VLA-Adapter/experiments/robot/libero/libero_requirements.txt
+pip install -q $C imagecorruptions ipykernel
+python -c "import numpy, torch; assert numpy.__version__ < '2', numpy.__version__; assert torch.cuda.is_available()"
 
 # Separate LIBERO config per env; LIBERO-Plus installs the same package name.
 conda env config vars set LIBERO_CONFIG_PATH="$HOME/.libero-standard" -p "$HOME/envs/vla-adapter"
