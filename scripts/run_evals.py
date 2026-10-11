@@ -197,7 +197,8 @@ def main() -> None:
                 last_start = time.time()
                 job = pending.pop(0)
                 device = min(devices, key=lambda d: sum(dev == d for _, dev, _ in running.values()))
-                job_env = env if device is None else {**env, "CUDA_VISIBLE_DEVICES": device}
+                # robosuite parses CUDA_VISIBLE_DEVICES as ints for EGL unless MUJOCO_EGL_DEVICE_ID is set.
+                job_env = env if device is None else {**env, "CUDA_VISIBLE_DEVICES": device, "MUJOCO_EGL_DEVICE_ID": "0"}
                 job.log_dir.mkdir(parents=True, exist_ok=True)
                 stdout = open(job.log_dir / "stdout.log", "w")
                 proc = subprocess.Popen(
