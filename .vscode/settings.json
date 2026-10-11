@@ -51,18 +51,32 @@
     "notebook.source.organizeImports": "explicit"
   },
 
+  "cSpell.ignorePaths": ["stablevla/**", "third_party/**"],
   "cSpell.words": [
+    "dinosiglip",
     "DINOv2",
     "DRIBO",
+    "evals",
+    "finetune",
+    "fusedfan",
+    "GELU",
     "imagecorruptions",
+    "jovyan",
     "LIBERO",
+    "logits",
+    "McNemar",
     "MemoryVLA",
     "MuJoCo",
+    "numpy",
     "OSMesa",
     "Prismatic",
     "robosuite",
+    "SDSU",
+    "setuptools",
     "SigLIP",
     "StableVLA",
+    "stablevla",
+    "VERNE",
     "VLA"
   ],
 
