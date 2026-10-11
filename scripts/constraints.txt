@@ -1,2 +1,4 @@
 # torch 2.2 and tensorflow 2.15 are built against numpy 1.x.
 numpy<2
+# 1.21.0 imports protobuf>=5.26 APIs despite allowing protobuf 4; 1.17.3 is the last release that works on 4.x.
+tensorflow-metadata==1.17.3
