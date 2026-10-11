@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time: StableVLA env pinned to the authors' package versions, plus Spatial/Long checkpoints.
+# One-time: StableVLA env pinned to the authors' package versions, plus StableVLA and VLA-Adapter Pro checkpoints.
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 cd "$PROJECT_ROOT"
@@ -32,3 +32,7 @@ echo N | python -c "import libero.libero"
 # huggingface-hub 0.30.2 (authors' pin) predates the `hf` CLI.
 huggingface-cli download DAGroup-PKU/StableVLA --include "spatial/*" "long/*" --exclude "*/lora_adapter/*" \
   --local-dir checkpoints/stablevla
+# VLA-Adapter baseline: the Pro checkpoints (StableVLA builds on Pro); runs through the same code.
+for suite in Spatial-Pro Long-Pro; do
+  huggingface-cli download "VLA-Adapter/LIBERO-$suite" --local-dir "checkpoints/vla-adapter/LIBERO-$suite"
+done
