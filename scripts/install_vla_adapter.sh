@@ -23,7 +23,8 @@ pip install -q $C -e third_party/VLA-Adapter
 # LIBERO's top-level package has no __init__.py, so a PEP 660 editable install maps nothing.
 pip install -q $C -e third_party/LIBERO --config-settings editable_mode=compat
 pip install -q $C -r third_party/VLA-Adapter/experiments/robot/libero/libero_requirements.txt
-pip install -q $C imagecorruptions ipykernel
+# msgpack and msgpack-numpy are imported by experiments/robot/robot_utils.py but not declared upstream.
+pip install -q $C imagecorruptions ipykernel msgpack msgpack-numpy
 python -c "import numpy, torch; assert numpy.__version__ < '2', numpy.__version__; assert torch.cuda.is_available()"
 
 # Separate LIBERO config per env; LIBERO-Plus installs the same package name.
