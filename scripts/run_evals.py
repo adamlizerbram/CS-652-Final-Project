@@ -158,7 +158,7 @@ def main() -> None:
     parser.add_argument("--trials", type=int, default=20, help="episodes per task (paper: 50)")
     parser.add_argument("--tag", default="", help="suffix for variant runs, e.g. ema-k4")
     parser.add_argument("--jobs-per-device", type=int, default=2, help="~4.2 GB GPU memory per job; a 1g.10gb slice fits 2")
-    parser.add_argument("--max-jobs", type=int, help="total cap; each job also needs ~4.5 GB RAM and ~2 CPU cores")
+    parser.add_argument("--max-jobs", type=int, default=3, help="total cap; each job needs ~4 GB RAM, so 16 GB fits 3")
     parser.add_argument("--threads-per-job", type=int, default=2)
     parser.add_argument("--stagger", type=int, default=90, help="seconds between job starts")
     parser.add_argument("--force", action="store_true", help="rerun jobs that already have results")

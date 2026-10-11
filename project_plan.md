@@ -6,7 +6,7 @@ Context file for continuing work in new chat sessions. Class project (~5 weeks, 
 
 Items marked **[verify]** are inferred from papers, not from reading the code. Check them in the repo before relying on them. Items marked **[resolved]** were checked against the code.
 
-**Status (2026-10-11):** Step 0 done except LIBERO-Plus (deferred to week 2). Setup lives in `scripts/` (see `env.sh`, `install_stablevla.sh`); StableVLA is vendored at `stablevla/` (HumanNet@68eb86d, MIT, minus `figure/`), so all model edits are diffs against that first commit. Compute: SDSU VERNE JupyterHub, a **MIG 1g.10gb slice** of an A100 (≈10 GB, 1/7 of the SMs); each eval job needs ≈4.2 GB, so 2 jobs fit. Only `/home/jovyan` persists.
+**Status (2026-10-11):** Step 0 done except LIBERO-Plus (deferred to week 2). Setup lives in `scripts/` (see `env.sh`, `install_stablevla.sh`); StableVLA is vendored at `stablevla/` (HumanNet@68eb86d, MIT, minus `figure/`), so all model edits are diffs against that first commit. Compute: SDSU VERNE JupyterHub, max container = 4 × MIG 1g.10gb A100 slices (≈10 GB, 1/7 of the SMs each), 8 CPUs, 16 GB RAM. Each eval job needs ≈4.2 GB GPU and ≈4 GB RAM, so **RAM caps it at 3 parallel jobs** (4 jobs hit the 16 GB limit). Only `/home/jovyan` persists.
 
 ---
 
@@ -127,7 +127,7 @@ Run VLA-Adapter and StableVLA on:
 
 Draft the full results table now with empty cells and fill it in as numbers arrive.
 
-**Runner:** `scripts/run_evals.py` (in the stablevla env, in tmux) runs model × suite × condition jobs as parallel processes on the one GPU, skips finished jobs on rerun, and writes per-episode CSVs to `results/eval/` plus `results/eval/summary.csv`. At ~35 s/episode (Spatial) and an estimated ~70 s (Long), one model at 20 episodes/task is ~17 h (Spatial) + ~35 h (Long) sequentially; on the 1g.10gb slice only 2 jobs fit (≈4.2 GB each), so the full Step 4 sweep is ≈50 h for both models. Ask for a larger MIG slice (3g.40gb fits ~8 jobs) or cut conditions.
+**Runner:** `scripts/run_evals.py` (in the stablevla env, in tmux) runs model × suite × condition jobs as parallel processes on the one GPU, skips finished jobs on rerun, and writes per-episode CSVs to `results/eval/` plus `results/eval/summary.csv`. At ~35 s/episode (Spatial) and an estimated ~70 s (Long), one model at 20 episodes/task is ~17 h (Spatial) + ~35 h (Long) sequentially; with 3 parallel jobs (≈8 min per 10 Spatial episodes each, vs ≈7 min alone), Steps 1–2 (clean, 50/task, both models and suites) take ≈11 h and the full Step 4 sweep at 20/task ≈40 h. Cutting per-job RAM below ≈3.3 GB would allow a 4th job.
 
 ---
 
