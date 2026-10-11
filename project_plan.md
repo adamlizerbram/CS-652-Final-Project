@@ -2,9 +2,11 @@
 
 Context file for continuing work in new chat sessions. Class project (~5 weeks, started early Oct 2026): reproduce StableVLA, then make its per-frame Information Bottleneck (IB) gate temporal and test robustness to visual corruption, especially on long-horizon tasks.
 
-**Scope (default, pending final decision):** StableVLA + VLA-Adapter on LIBERO-Spatial and LIBERO-Long; 4 corruption types at severities 3 and 5; LIBERO-Plus zero-shot (camera + noise dimensions). Variant (i) gate averaging is the core deliverable. Variant (ii) windowed Gram matrix is a stretch goal, otherwise future work.
+**Scope (default, pending final decision):** StableVLA + VLA-Adapter **Pro** on LIBERO-Spatial and LIBERO-Long; 4 corruption types at severities 3 and 5; LIBERO-Plus zero-shot (camera + noise dimensions). Variant (i) gate averaging is the core deliverable. Variant (ii) windowed Gram matrix is a stretch goal, otherwise future work.
 
-Items marked **[verify]** are inferred from papers, not from reading the code. Check them in the repo before relying on them.
+Items marked **[verify]** are inferred from papers, not from reading the code. Check them in the repo before relying on them. Items marked **[resolved]** were checked against the code.
+
+**Status (2026-10-11):** Step 0 done except LIBERO-Plus (deferred to week 2). Setup lives in `scripts/` (see `env.sh`, `install_stablevla.sh`); StableVLA is vendored at `stablevla/` (HumanNet@68eb86d, MIT, minus `figure/`), so all model edits are diffs against that first commit. Compute: SDSU VERNE JupyterHub, one A100 80 GB; only `/home/jovyan` persists.
 
 ---
 
@@ -41,10 +43,16 @@ Do these first; they determine whether the plan is viable.
 4. **Install LIBERO-Plus** (`sylvestf/LIBERO-plus`). It is a drop-in replacement (`pip install -e .`), so install it in a separate environment or confirm it doesn't break standard LIBERO.
 5. `pip install imagecorruptions` for the corruption pipeline.
 
-**Check while exploring the code [verify]:**
-- How often the policy is queried. VLA-Adapter predicts action chunks; if the model is called once per chunk rather than every env step, "k frames" in the temporal gate means k *model calls*, spanning k × chunk-execution steps. This changes what window size means.
-- Whether the third-person and wrist camera images go through the projector separately or concatenated. If separately, temporal buffers must be per camera view.
-- Where the projector class lives in the Prismatic code path and how the IB-Adapter forward computes `A`.
+**Check while exploring the code [resolved]:**
+- Policy query rate: `NUM_ACTIONS_CHUNK = 8`, executed open-loop, so the model is called once per 8 env steps. k = 4 model calls ≈ 32 env steps.
+- Cameras: each image goes through the vision backbone separately, then patches are concatenated (2 × 256 = 512 tokens) **before** a single projector call (`modeling_prismatic.py:220-237, 576`). One gate per head per call covers both views.
+- Projector: `PrismaticProjector` in `stablevla/prismatic/extern/hf/modeling_prismatic.py`, branch chosen by the checkpoint's `arch_specifier` (`fusedfan-projector` = StableVLA, `fused-gelu-mlp` = VLA-Adapter). The gate is computed in `EfficientChannelAttention.forward` (`stablevla/prismatic/util/nn_utils.py:83`); its formula differs from the paper (see Technical reference).
+
+**Findings from Step 0:**
+- StableVLA builds on VLA-Adapter **Pro** (`use_pro_version True` in its eval and finetune configs). The baseline is therefore `VLA-Adapter/LIBERO-{Spatial,Long}-Pro`, not the original checkpoints.
+- StableVLA's code runs the VLA-Adapter Pro checkpoint bit-for-bit identically to VLA-Adapter's own code (identical per-episode lengths on 10 seeded episodes). One codebase and one env (`~/envs/stablevla`) serve both models; the separate VLA-Adapter clone was dropped.
+- Evaluation is deterministic given seed + initial state, which enables paired statistics (Step 10).
+- Smoke-test throughput: ~35 s per Spatial episode on the A100, ~1.7 CPU cores per process; corruption adds ~10%.
 
 ---
 
@@ -52,8 +60,8 @@ Do these first; they determine whether the plan is viable.
 
 **Goal:** confirm the pipeline works end to end before touching StableVLA.
 
-1. Evaluate the released VLA-Adapter checkpoint on LIBERO-Spatial clean. Target ~97%.
-2. If time permits, also run LIBERO-Long clean (StableVLA reports VLA-Adapter at 94.4).
+1. Evaluate the released VLA-Adapter **Pro** checkpoint on LIBERO-Spatial clean. Target 99.6% (VLA-Adapter README; original checkpoint: 97.8).
+2. If time permits, also run LIBERO-Long clean (README: Pro 96.4; StableVLA's paper reports VLA-Adapter at 94.4, version unstated).
 3. Record per-task success, not just the suite average.
 
 If the released checkpoint reproduces, you don't need to retrain VLA-Adapter.
@@ -70,7 +78,7 @@ Targets (from the paper):
 
 Published fine-tuning config, needed if you retrain: LoRA rank 64, LR 2e-4, batch 64–128 depending on suite, λ = 0.3, stochastic pathway dropout p_drop 0.0–0.4 per suite (≈0 on Long).
 
-**Go/no-go at end of week 1:** if StableVLA inference does not run, switch to the fallback in Step 0.3. Write the decision down.
+**Go/no-go at end of week 1:** if StableVLA inference does not run, switch to the fallback in Step 0.3. Write the decision down. **Decision (2026-10-11): go.** Released weights load and run (10/10 clean, 10/10 impulse_noise s3 smoke tests).
 
 Note: StableVLA evaluates 50 episodes per task, 500 per suite. TTF-VLA uses 20 per task, 200 per suite.
 
@@ -97,11 +105,11 @@ Insert this between the simulator's observation and the policy's preprocessing i
 | Noise | gaussian_noise | stochastic |
 | Noise | impulse_noise | stochastic |
 | Blur | defocus_blur | deterministic |
-| Digital/weather | jpeg_compression or fog | deterministic |
+| Digital/weather | fog | deterministic |
 
 Severities 3 and 5. Glass blur is very slow; StableVLA dropped it outside Spatial.
 
-**[verify]** Match StableVLA's protocol on which camera(s) are corrupted (third-person only, or both third-person and wrist). Check their evaluation code.
+**[resolved]** StableVLA ships this pipeline: `stablevla/experiments/robot/libero/run_libero_eval_noise.py` (`--corruption_type`, `--corruption_severity`; severity 0 = clean). It corrupts **both** third-person and wrist images with `imagecorruptions`, before resizing. Our only edits: `--save_rollout_videos False` and an `EPISODE_RESULT` log line per episode. Since one gate covers both cameras, a corrupted wrist view also perturbs the gating of the third-person view.
 
 ---
 
@@ -119,6 +127,8 @@ Run VLA-Adapter and StableVLA on:
 
 Draft the full results table now with empty cells and fill it in as numbers arrive.
 
+**Runner:** `scripts/run_evals.py` (in the stablevla env, in tmux) runs model × suite × condition jobs as parallel processes on the one GPU, skips finished jobs on rerun, and writes per-episode CSVs to `results/eval/` plus `results/eval/summary.csv`. At ~35 s/episode (Spatial) and an estimated ~70 s (Long), one model at 20 episodes/task is ~17 h (Spatial) + ~35 h (Long) sequentially; request ≥16 CPU cores and run 6–8 jobs in parallel.
+
 ---
 
 ## Step 5 — Gate instrumentation (week 2)
@@ -133,7 +143,9 @@ Log the gate `A_h` (one d × d matrix per head per model call) during clean and 
 
 **Mean gate openness** (how much is passed through):
 
-  O = mean over h, t, and all entries of A_{h,t}
+  O = mean over h, t, and all entries of σ(G_{h,t}/√d)
+
+Measure O on the sigmoid output **before** the per-head temperature multiply, so it stays in [0, 1] and is comparable across heads. Sizes: H = 16 heads, d = 896/16 = 56 channels per head, N = 512 tokens (both cameras), one gate per model call.
 
 What to look for:
 - V higher under stochastic corruption than clean → temporal smoothing has signal to remove. Premise supported.
@@ -148,7 +160,7 @@ Storing full gates is large (H × d² floats per call). Store V and O online, pl
 
 **Idea:** smooth the gate over time **after** the sigmoid. Inference-only: no new parameters, no retraining, no dataloader change.
 
-Single-frame gate (StableVLA): A_{h,t} = σ(G_{h,t} · τ_h)
+Single-frame gate (StableVLA, as implemented): A_{h,t} = τ_h · σ(G_{h,t} / √d). τ_h is a constant per head, so smoothing σ(·) and smoothing A are equivalent.
 
 **Exponential moving average version:**
 
@@ -166,7 +178,7 @@ Implementation sketch (wrap the IB-Adapter's gate computation):
 class TemporalGateEMA:
     def __init__(self, alpha):
         self.alpha = alpha
-        self.state = {}          # key: (view_id, layer/head id) -> tensor
+        self.state = {}          # one gate per call (cameras share it); key -> (B, H, d, d) tensor
 
     def reset(self):             # CALL AT EVERY EPISODE START
         self.state = {}
@@ -178,7 +190,7 @@ class TemporalGateEMA:
         return A_bar
 ```
 
-Hook it into the IB-Adapter forward right after `A = sigmoid(G * tau)` and before `Z = V @ A`. Keep a separate state per camera view if views pass through the projector separately.
+Hook it into `EfficientChannelAttention.forward` (`stablevla/prismatic/util/nn_utils.py:83`) right after `attn = torch.sigmoid(attn_logits) * self.temperature` and before `x_out = attn @ v_t`. Both cameras share one gate per call, so a single state per episode suffices.
 
 **Experiments:** k ∈ {2, 4, 8} (EMA and/or sliding window) on Spatial and Long, clean + corrupted. TTF-VLA's keyframe sweep found its best interval at K=3 and degradation beyond ~15–20, which supports small windows.
 
@@ -216,7 +228,7 @@ Two options:
 - **Run TTF-VLA on OpenVLA with its own code** under your corruption protocol. Easiest, but a different backbone.
 - **Port pixel-only TTF to VLA-Adapter**: apply the pixel-mask token reuse to vision-encoder patch tokens before the projector. Attention-based masking needs LLM attention extraction and is harder. Note that in TTF-VLA's ablation, pixel-only fusion is weaker (and hurts Spatial by 1.5 points), so report it as "pixel-only TTF."
 
-Patch grid: DINOv2/SigLIP use patch size 14; at 224×224 input that is a 16×16 grid **[verify input resolution]**.
+Patch grid: DINOv2/SigLIP use patch size 14; at 224×224 input that is a 16×16 grid **[resolved: `dinosiglip-vit-so-224px`, 256 patches per image]**.
 
 ---
 
@@ -273,6 +285,7 @@ At g = 0 the model is exactly StableVLA, so you can warm-start from released wei
 - Standard error: SE = √( p(1−p) / n ). At n = 500: p=0.9 → SE≈1.3%; p=0.5 → SE≈2.2%. 95% CI ≈ ±1.96·SE.
 - Difference between two configs: SE_diff = √(SE₁² + SE₂²). A 2-point difference at n=500 near p≈0.5 is not significant.
 - Report confidence intervals in tables. Don't claim small margins.
+- **Paired comparisons (preferred):** evaluation is deterministic and every method sees the same initial states (pair on suite, task_id, episode), so compare two methods with McNemar's test on the discordant episodes. This is far more powerful than the unpaired SE_diff above. Keep the seed fixed across methods.
 
 **Breakdowns to report:**
 - Stochastic vs. deterministic corruptions (the key mechanistic prediction from Step 3).
@@ -318,20 +331,22 @@ IB principle: min I(X; Z) − β·I(Z; S). StableVLA does **not** use a variatio
 
 Per head h (N spatial tokens, d = D/H channels per head):
 
+As implemented (`stablevla/prismatic/util/nn_utils.py`, `EfficientChannelAttention`), with X' = GELU(X W_in):
+
 ```
-Q_h = X'_h W_q            # query projection
-K_h = X'_h                # identity key (preserves feature geometry)
-G_h = Q_h^T K_h           # d x d channel covariance, summed over N tokens
-A_h = sigmoid(G_h * tau_h)    # gate; tau_h learnable, absorbs beta
-V_h = Norm(GELU(X_h W_v1) W_v2)
-Z_h = V_h A_h             # N x d
-IB-Adapter(X) = concat_h(Z_h)
+Q_h = X'_h W_q                      # query projection
+K_h = X'_h                          # identity key (preserves feature geometry)
+G_h = Q_h^T K_h / sqrt(d)           # d x d channel covariance, summed over N tokens
+A_h = tau_h * sigmoid(G_h)          # temperature multiplies AFTER the sigmoid (paper: sigmoid(G * tau))
+V_h = LayerNorm(fc2(GELU(fc1(X'))))
+Z_h = (A_h V_h^T)^T                 # N x d
+IB-Adapter(X) = proj(concat_h(Z_h))
 ```
 
-Fused module: **Z = MLP(X) + tanh(λ) · IB-Adapter(X)**
+Fused module (`PrismaticProjector`, `fusedfan` branch): **Z = shared_tail(LayerNorm(MLP(X) + tanh(λ) · IB-Adapter(X)))**
 - MLP path: ungated, preserves high-frequency detail.
 - A: decides *which* channels pass (per head, per call, input-dependent). Variants (i) and (ii) modify A.
-- λ: global scalar, *how much* the gated branch contributes (0.3).
+- λ: global scalar, *how much* the gated branch contributes (0.3; a fixed buffer in the code, not learned).
 - p_drop: stochastic pathway dropout of the MLP path during training.
 - Sigmoid matters: softmax variant loses 16.3 points on corrupted LIBERO.
 
@@ -351,7 +366,11 @@ On LIBERO-Long, StableVLA scores 93.6 clean vs. VLA-Adapter's 94.4, and p_drop �
 - Running baselines where their papers didn't (LIBERO-Plus, corruptions) is extension, not reproduction.
 - Two papers named RobustVLA: 2511.01331 (RL post-training regularization) and 2510.00037 (multi-modal perturbation study).
 - Temporal state must reset per episode and use causal windows only.
-- Window size counts model calls; check action chunking before interpreting k.
+- Window size counts model calls; check action chunking before interpreting k. (Resolved: 8 env steps per call.)
+- The VLA-Adapter baseline is the **Pro** checkpoint; StableVLA is built on Pro.
+- In the code, τ multiplies the gate after the sigmoid, and the logits are scaled by 1/√d. The paper's σ(G·τ) is not what runs.
+- Upstream installs break on unpinned packages (numpy 2, tensorflow-metadata 1.21, mujoco ≥3.12, PyOpenGL 3.1.0, setuptools ≥82). Pins and reasons live in `scripts/constraints-stablevla.txt` and `scripts/install_stablevla.sh`.
+- The eval script saves an MP4 per episode by default; pass `--save_rollout_videos False` for sweeps (80 GB quota).
 
 ---
 

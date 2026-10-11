@@ -124,7 +124,8 @@ class GenerateConfig:
 
     seed: int = 7                                    # Random Seed (for reproducibility)
     corruption_severity: int = 0  
-    corruption_type: str = 'impulse_noise' 
+    corruption_type: str = 'impulse_noise'
+    save_rollout_videos: bool = True                 # One MP4 per episode; disable for sweeps (disk quota)
 
 
     # fmt: on
@@ -466,12 +467,15 @@ def run_task(
             total_successes += 1
 
         # Save replay video
-        save_rollout_video(
-            replay_images, total_episodes, success=success, task_description=task_description, log_file=log_file, save_version=save_version
-        )
+        if cfg.save_rollout_videos:
+            save_rollout_video(
+                replay_images, total_episodes, success=success, task_description=task_description, log_file=log_file, save_version=save_version
+            )
 
         # Log results
         log_message(f"Success: {success}", log_file)
+        # Parsed by scripts/run_evals.py; episode_idx indexes the fixed initial state, so runs pair on it.
+        log_message(f"EPISODE_RESULT task_id={task_id} episode={episode_idx} success={int(success)} steps={len(replay_images)}", log_file)
         log_message(f"# episodes completed so far: {total_episodes}", log_file)
         log_message(f"# successes: {total_successes} ({total_successes / total_episodes * 100:.1f}%)", log_file)
 

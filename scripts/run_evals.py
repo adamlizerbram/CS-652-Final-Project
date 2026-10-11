@@ -1,0 +1,179 @@
+"""Run LIBERO evals (model x suite x condition) as parallel processes on one GPU.
+
+Run inside the stablevla env, in tmux. Finished jobs are skipped on rerun, so a crash only loses in-flight jobs.
+Extra eval flags go after `--`, e.g. `-- --seed 8`.
+"""
+
+import argparse
+import csv
+import os
+import re
+import subprocess
+import sys
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+EVAL_SCRIPT = "experiments/robot/libero/run_libero_eval_noise.py"
+CKPT = ROOT / "checkpoints"
+MODELS = {
+    "stablevla": {"spatial": CKPT / "stablevla/spatial", "long": CKPT / "stablevla/long"},
+    "vla-adapter-pro": {
+        "spatial": CKPT / "vla-adapter/LIBERO-Spatial-Pro",
+        "long": CKPT / "vla-adapter/LIBERO-Long-Pro",
+    },
+}
+SUITES = {"spatial": "libero_spatial", "long": "libero_10"}
+TASKS_PER_SUITE = 10
+CORRUPTIONS = ["gaussian_noise", "impulse_noise", "defocus_blur", "fog"]
+DEFAULT_CONDITIONS = ["clean"] + [f"{c}-s{s}" for c in CORRUPTIONS for s in (3, 5)]
+EPISODE_RE = re.compile(r"EPISODE_RESULT task_id=(\d+) episode=(\d+) success=(\d) steps=(\d+)")
+META_FIELDS = ["model", "suite", "condition", "trials", "tag"]
+
+
+@dataclass
+class Job:
+    model: str
+    suite: str
+    condition: str
+    trials: int
+    tag: str
+
+    @property
+    def name(self) -> str:
+        return "_".join(filter(None, [self.model, self.suite, self.condition, f"n{self.trials}", self.tag]))
+
+    @property
+    def log_dir(self) -> Path:
+        return ROOT / "logs/eval" / self.name
+
+    @property
+    def result_csv(self) -> Path:
+        return ROOT / "results/eval" / f"{self.name}.csv"
+
+    def command(self, passthrough: list[str]) -> list[str]:
+        corruption, severity = ("impulse_noise", 0) if self.condition == "clean" else self.condition.rsplit("-s", 1)
+        return [
+            sys.executable, EVAL_SCRIPT,
+            "--pretrained_checkpoint", str(MODELS[self.model][self.suite]),
+            "--task_suite_name", SUITES[self.suite],
+            "--num_trials_per_task", str(self.trials),
+            "--corruption_type", corruption,
+            "--corruption_severity", str(severity),
+            "--use_proprio", "True",
+            "--num_images_in_input", "2",
+            "--use_film", "False",
+            "--use_pro_version", "True",
+            "--save_rollout_videos", "False",
+            "--local_log_dir", str(self.log_dir),
+            "--run_id_note", self.name,
+            *passthrough,
+        ]
+
+
+def parse_episodes(job: Job) -> list[dict]:
+    # Newest eval log only: a rerun after a crash leaves the partial log behind.
+    logs = sorted(job.log_dir.glob("EVAL-*.txt"), key=lambda p: p.stat().st_mtime)
+    if not logs:
+        return []
+    meta = {f: getattr(job, f) for f in META_FIELDS}
+    return [
+        {**meta, "task_id": int(t), "episode": int(e), "success": int(s), "steps": int(n)}
+        for t, e, s, n in EPISODE_RE.findall(logs[-1].read_text())
+    ]
+
+
+def finish(job: Job, returncode: int) -> bool:
+    rows = parse_episodes(job)
+    expected = TASKS_PER_SUITE * job.trials
+    if returncode != 0 or len(rows) != expected:
+        print(f"FAILED {job.name}: exit {returncode}, {len(rows)}/{expected} episodes; see {job.log_dir}/stdout.log")
+        return False
+    job.result_csv.parent.mkdir(parents=True, exist_ok=True)
+    with open(job.result_csv, "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    rate = sum(r["success"] for r in rows) / len(rows)
+    print(f"done   {job.name}: {rate:.1%} ({len(rows)} episodes)")
+    return True
+
+
+def write_summary() -> None:
+    groups: dict[tuple, list[int]] = {}
+    for path in sorted((ROOT / "results/eval").glob("*.csv")):
+        if path.name == "summary.csv":
+            continue
+        with open(path) as f:
+            for row in csv.DictReader(f):
+                groups.setdefault(tuple(row[k] for k in META_FIELDS), []).append(int(row["success"]))
+    out = ROOT / "results/eval/summary.csv"
+    with open(out, "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow([*META_FIELDS, "n", "successes", "rate", "se"])
+        for key, s in sorted(groups.items()):
+            p = sum(s) / len(s)
+            writer.writerow([*key, len(s), sum(s), f"{p:.4f}", f"{(p * (1 - p) / len(s)) ** 0.5:.4f}"])
+    print(f"summary -> {out}")
+
+
+def main() -> None:
+    argv = sys.argv[1:]
+    passthrough = argv[argv.index("--") + 1 :] if "--" in argv else []
+    argv = argv[: argv.index("--")] if "--" in argv else argv
+
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--models", nargs="+", default=list(MODELS), choices=list(MODELS))
+    parser.add_argument("--suites", nargs="+", default=list(SUITES), choices=list(SUITES))
+    parser.add_argument("--conditions", nargs="+", default=DEFAULT_CONDITIONS, help="'clean' or '<corruption>-s<severity>'")
+    parser.add_argument("--trials", type=int, default=20, help="episodes per task (paper: 50)")
+    parser.add_argument("--tag", default="", help="suffix for variant runs, e.g. ema-k4")
+    parser.add_argument("--parallel", type=int, default=4)
+    parser.add_argument("--threads-per-job", type=int, default=2)
+    parser.add_argument("--force", action="store_true", help="rerun jobs that already have results")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+
+    jobs = [
+        Job(m, s, c, args.trials, args.tag)
+        for m in args.models for s in args.suites for c in args.conditions
+    ]
+    pending = [j for j in jobs if args.force or not j.result_csv.exists()]
+    print(f"{len(jobs)} jobs, {len(jobs) - len(pending)} already done, {len(pending)} to run ({args.parallel} at a time)")
+    if args.dry_run:
+        for j in pending:
+            print(" ".join(j.command(passthrough)))
+        return
+
+    env = os.environ.copy()
+    for var in ["OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "TF_NUM_INTRAOP_THREADS"]:
+        env[var] = str(args.threads_per_job)
+
+    running: dict[subprocess.Popen, Job] = {}
+    failed = 0
+    try:
+        while pending or running:
+            while pending and len(running) < args.parallel:
+                job = pending.pop(0)
+                job.log_dir.mkdir(parents=True, exist_ok=True)
+                stdout = open(job.log_dir / "stdout.log", "w")
+                proc = subprocess.Popen(
+                    job.command(passthrough), cwd=ROOT / "stablevla", env=env, stdout=stdout, stderr=subprocess.STDOUT
+                )
+                running[proc] = job
+                print(f"start  {job.name}")
+            time.sleep(10)
+            for proc in [p for p in running if p.poll() is not None]:
+                failed += not finish(running.pop(proc), proc.returncode)
+    finally:
+        for proc in running:
+            proc.terminate()
+
+    write_summary()
+    if failed:
+        sys.exit(f"{failed} job(s) failed")
+
+
+if __name__ == "__main__":
+    main()
