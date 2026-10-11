@@ -100,6 +100,24 @@ def finish(job: Job, returncode: int) -> bool:
     return True
 
 
+def print_status(jobs: list[Job]) -> None:
+    for job in jobs:
+        expected = TASKS_PER_SUITE * job.trials
+        if job.result_csv.exists():
+            with open(job.result_csv) as f:
+                s = [int(r["success"]) for r in csv.DictReader(f)]
+            print(f"done     {job.name}: {sum(s) / len(s):.1%}")
+            continue
+        logs = sorted(job.log_dir.glob("EVAL-*.txt"), key=lambda p: p.stat().st_mtime)
+        rows = parse_episodes(job)
+        if not rows:
+            print(f"pending  {job.name}")
+            continue
+        rate = sum(r["success"] for r in rows) / len(rows)
+        idle = (time.time() - logs[-1].stat().st_mtime) / 60
+        print(f"partial  {job.name}: {len(rows)}/{expected} episodes, {rate:.1%} so far, last update {idle:.0f} min ago")
+
+
 def write_summary() -> None:
     groups: dict[tuple, list[int]] = {}
     for path in sorted((ROOT / "results/eval").glob("*.csv")):
@@ -133,12 +151,16 @@ def main() -> None:
     parser.add_argument("--threads-per-job", type=int, default=2)
     parser.add_argument("--force", action="store_true", help="rerun jobs that already have results")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--status", action="store_true", help="show progress of the selected jobs and exit")
     args = parser.parse_args(argv)
 
     jobs = [
         Job(m, s, c, args.trials, args.tag)
         for m in args.models for s in args.suites for c in args.conditions
     ]
+    if args.status:
+        print_status(jobs)
+        return
     pending = [j for j in jobs if args.force or not j.result_csv.exists()]
     print(f"{len(jobs)} jobs, {len(jobs) - len(pending)} already done, {len(pending)} to run ({args.parallel} at a time)")
     if args.dry_run:
