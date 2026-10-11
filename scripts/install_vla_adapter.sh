@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time: VLA-Adapter + standard LIBERO env and the Spatial/Long checkpoints.
+# One-time: VLA-Adapter + standard LIBERO env and the Pro Spatial/Long checkpoints (StableVLA builds on Pro).
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 cd "$PROJECT_ROOT"
@@ -32,6 +32,6 @@ conda env config vars set LIBERO_CONFIG_PATH="$HOME/.libero-standard" -p "$HOME/
 conda activate "$HOME/envs/vla-adapter"
 echo N | python -c "import libero.libero"   # first import prompts for paths; accept defaults
 
-for suite in Spatial Long; do
+for suite in Spatial-Pro Long-Pro; do
   hf download "VLA-Adapter/LIBERO-$suite" --local-dir "checkpoints/vla-adapter/LIBERO-$suite"
 done
