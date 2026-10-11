@@ -98,16 +98,18 @@ def corrupt_obs(img_uint8_hwc, name, severity):
 
 Insert this between the simulator's observation and the policy's preprocessing in the evaluation loop.
 
-**Choose corruption types deliberately.** Some corruptions are stochastic (resampled each call: gaussian_noise, shot_noise, impulse_noise) and some are deterministic given the image (gaussian_blur, defocus_blur, fog, jpeg_compression, contrast). Temporal averaging can only cancel noise that changes frame to frame. Prediction: temporal methods help much more on stochastic corruptions than deterministic ones. Pick at least two of each, e.g.:
+**Choose corruption types deliberately.** Some corruptions are stochastic (resampled each call: gaussian_noise, shot_noise, impulse_noise) and some are deterministic given the image (gaussian_blur, defocus_blur, jpeg_compression, contrast; fog is NOT, see below). Temporal averaging can only cancel noise that changes frame to frame. Prediction: temporal methods help much more on stochastic corruptions than deterministic ones. Pick at least two of each, e.g.:
 
 | Family | Type | Per-frame behavior |
 |---|---|---|
 | Noise | gaussian_noise | stochastic |
 | Noise | impulse_noise | stochastic |
 | Blur | defocus_blur | deterministic |
-| Digital/weather | fog | deterministic |
+| Digital | jpeg_compression | deterministic |
 
 Severities 3 and 5. Glass blur is very slow; StableVLA dropped it outside Spatial.
+
+**[resolved] Measured per-call behavior** (imagecorruptions 1.1.2, the env's pinned versions, 256×256): applying each corruption twice to the same image, gaussian/shot/impulse/speckle noise, **fog**, snow, frost, spatter, motion blur, glass blur, and elastic transform are resampled every call; defocus/gaussian/zoom blur, jpeg_compression, contrast, brightness, saturate, and pixelate are fixed given the image. Fog is therefore stochastic (a new plasma fractal per call), so it was replaced by jpeg_compression to keep two of each kind. The four chosen corruptions cost <10 ms per frame (glass blur ≈0.5 s, zoom blur ≈70 ms). `scripts/corruption_gallery.py FRAME` renders the figure (clean, s3, s5, a second s5 call, and their difference) for the write-up.
 
 **[resolved]** StableVLA ships this pipeline: `stablevla/experiments/robot/libero/run_libero_eval_noise.py` (`--corruption_type`, `--corruption_severity`; severity 0 = clean). It corrupts **both** third-person and wrist images with `imagecorruptions`, before resizing. Our only edits: `--save_rollout_videos False` and an `EPISODE_RESULT` log line per episode. Since one gate covers both cameras, a corrupted wrist view also perturbs the gating of the third-person view.
 

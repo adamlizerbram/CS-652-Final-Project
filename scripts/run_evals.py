@@ -26,7 +26,8 @@ MODELS = {
 }
 SUITES = {"spatial": "libero_spatial", "long": "libero_10"}
 TASKS_PER_SUITE = 10
-CORRUPTIONS = ["gaussian_noise", "impulse_noise", "defocus_blur", "fog"]
+# Two resampled per frame (noise), two fixed given the image; imagecorruptions' fog is resampled too.
+CORRUPTIONS = ["gaussian_noise", "impulse_noise", "defocus_blur", "jpeg_compression"]
 DEFAULT_CONDITIONS = ["clean"] + [f"{c}-s{s}" for c in CORRUPTIONS for s in (3, 5)]
 EPISODE_RE = re.compile(r"EPISODE_RESULT task_id=(\d+) episode=(\d+) success=(\d) steps=(\d+)")
 META_FIELDS = ["model", "suite", "condition", "trials", "tag"]
