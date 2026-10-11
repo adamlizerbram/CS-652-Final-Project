@@ -48,6 +48,7 @@ from experiments.robot.robot_utils import (
     normalize_gripper_action,
     set_seed_everywhere,
 )
+from prismatic.util.temporal_gate import GateRecorder, attach_gate_hook
 from prismatic.vla.constants import NUM_ACTIONS_CHUNK
 
 
@@ -126,6 +127,8 @@ class GenerateConfig:
     corruption_severity: int = 0  
     corruption_type: str = 'impulse_noise'
     save_rollout_videos: bool = True                 # One MP4 per episode; disable for sweeps (disk quota)
+    gate_stats: bool = True                          # Log IB gate openness/variation per call (no-op without an IB gate)
+    gate_save_full_episodes: int = 2                 # Also save full per-call gates for the first N episodes
 
 
     # fmt: on
@@ -407,7 +410,8 @@ def run_task(
     total_episodes=0,
     total_successes=0,
     log_file=None,
-    save_version=None
+    save_version=None,
+    gate_recorder=None,
 ):
     """Run evaluation for a single task."""
     # Get task
@@ -444,6 +448,10 @@ def run_task(
 
         log_message(f"Starting episode {task_episodes + 1}...", log_file)
 
+        # Gate statistics are per episode; a missed reset would leak the previous episode's last gate.
+        if gate_recorder is not None:
+            gate_recorder.reset()
+
         # Run episode
         success, replay_images = run_episode(
             cfg,
@@ -476,6 +484,9 @@ def run_task(
         log_message(f"Success: {success}", log_file)
         # Parsed by scripts/run_evals.py; episode_idx indexes the fixed initial state, so runs pair on it.
         log_message(f"EPISODE_RESULT task_id={task_id} episode={episode_idx} success={int(success)} steps={len(replay_images)}", log_file)
+        if gate_recorder is not None:
+            g = gate_recorder.end_episode(task_id, episode_idx)
+            log_message(f"GATE_STATS task_id={task_id} episode={episode_idx} calls={g['calls']} openness={g['openness']:.6f} variation={g['variation']:.6e}", log_file)
         log_message(f"# episodes completed so far: {total_episodes}", log_file)
         log_message(f"# successes: {total_successes} ({total_successes / total_episodes * 100:.1f}%)", log_file)
 
@@ -525,6 +536,13 @@ def eval_libero(cfg: GenerateConfig) -> float:
     # Setup logging
     log_file, local_log_filepath, run_id = setup_logging(cfg)
 
+    gate_recorder = None
+    if cfg.gate_stats:
+        recorder = GateRecorder(os.path.join(cfg.local_log_dir, "gates"), cfg.gate_save_full_episodes)
+        if attach_gate_hook(model, recorder):
+            gate_recorder = recorder
+        log_message(f"Gate stats: {'on' if gate_recorder else 'off (model has no IB gate)'}", log_file)
+
     # Initialize LIBERO task suite
     benchmark_dict = benchmark.get_benchmark_dict()
     task_suite = benchmark_dict[cfg.task_suite_name]()
@@ -548,7 +566,8 @@ def eval_libero(cfg: GenerateConfig) -> float:
             total_episodes,
             total_successes,
             log_file,
-            cfg.save_version
+            cfg.save_version,
+            gate_recorder,
         )
 
     # Calculate final success rate

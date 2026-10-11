@@ -69,18 +69,23 @@ class EfficientChannelAttention(nn.Module):
         
         self.norm = nn.LayerNorm(dim)
         self.proj = nn.Linear(dim, dim)
+        # Temporal-gate experiments: maps sigmoid(G) (B, H, D, D) -> same shape; see prismatic/util/temporal_gate.py.
+        self.gate_hook = None
 
     def forward(self, x):
         B, N, C = x.shape
         H = self.num_heads
         D = self.head_dim
-        
+
         q = self.q_proj(x).reshape(B, N, H, D).permute(0, 2, 1, 3)
         k = x.reshape(B, N, H, D).permute(0, 2, 1, 3)
-        
+
         q = q.permute(0, 1, 3, 2)
         attn_logits = (q @ k) * self.scale
-        attn = torch.sigmoid(attn_logits) * self.temperature
+        attn = torch.sigmoid(attn_logits)
+        if self.gate_hook is not None:
+            attn = self.gate_hook(attn)
+        attn = attn * self.temperature
         
         v = self.mlp_fc1(x)
         v = self.mlp_act(v)
