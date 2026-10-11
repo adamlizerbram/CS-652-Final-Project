@@ -103,6 +103,7 @@ Finished jobs are skipped on rerun, so after a crash or server restart just run 
 | Symptom | Fix |
 |---|---|
 | `CUDA error: out of memory` when jobs start | Each job needs ~4.2 GB of GPU memory. Check `nvidia-smi -L` and lower `--jobs-per-device`. |
+| A job fails with `exit -9` | Killed for exceeding the container's RAM (~4.5 GB per job). Lower `--max-jobs`; on a 16 GB / 8-core server use `--max-jobs 3`. |
 | EGL / OpenGL errors when creating the environment | Rerun `scripts/session_setup.sh` (apt packages are lost on restart). If EGL still fails, set `MUJOCO_GL=osmesa` and `PYOPENGL_PLATFORM=osmesa` in `.env`. |
 | `conda activate` says to run `conda init` | `conda init bash && source ~/.bashrc` |
 | Jobs stop overnight | The server may have been shut down for inactivity. Keep a JupyterLab tab open, then rerun the same `run_evals.py` command to resume. |

@@ -84,7 +84,7 @@ def parse_episodes(job: Job) -> list[dict]:
     ]
 
 
-def finish(job: Job, returncode: int) -> bool:
+def finish(job: Job, returncode: int, minutes: float) -> bool:
     rows = parse_episodes(job)
     expected = TASKS_PER_SUITE * job.trials
     if returncode != 0 or len(rows) != expected:
@@ -96,7 +96,7 @@ def finish(job: Job, returncode: int) -> bool:
         writer.writeheader()
         writer.writerows(rows)
     rate = sum(r["success"] for r in rows) / len(rows)
-    print(f"done   {job.name}: {rate:.1%} ({len(rows)} episodes)")
+    print(f"done   {job.name}: {rate:.1%} ({len(rows)} episodes, {minutes:.0f} min)")
     return True
 
 
@@ -158,6 +158,7 @@ def main() -> None:
     parser.add_argument("--trials", type=int, default=20, help="episodes per task (paper: 50)")
     parser.add_argument("--tag", default="", help="suffix for variant runs, e.g. ema-k4")
     parser.add_argument("--jobs-per-device", type=int, default=2, help="~4.2 GB GPU memory per job; a 1g.10gb slice fits 2")
+    parser.add_argument("--max-jobs", type=int, help="total cap; each job also needs ~4.5 GB RAM and ~2 CPU cores")
     parser.add_argument("--threads-per-job", type=int, default=2)
     parser.add_argument("--stagger", type=int, default=90, help="seconds between job starts")
     parser.add_argument("--force", action="store_true", help="rerun jobs that already have results")
@@ -174,9 +175,9 @@ def main() -> None:
         return
     pending = [j for j in jobs if args.force or not j.result_csv.exists()]
     devices = detect_devices()
-    parallel = args.jobs_per_device * len(devices)
+    parallel = min(args.jobs_per_device * len(devices), args.max_jobs or len(pending) or 1)
     print(f"{len(jobs)} jobs, {len(jobs) - len(pending)} already done, {len(pending)} to run")
-    print(f"{len(devices)} device(s) x {args.jobs_per_device} jobs = {parallel} at a time")
+    print(f"{len(devices)} device(s), up to {args.jobs_per_device} jobs each, {parallel} at a time")
     if args.dry_run:
         for j in pending:
             print(" ".join(j.command(passthrough)))
@@ -186,7 +187,7 @@ def main() -> None:
     for var in ["OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "TF_NUM_INTRAOP_THREADS"]:
         env[var] = str(args.threads_per_job)
 
-    running: dict[subprocess.Popen, tuple[Job, str | None]] = {}
+    running: dict[subprocess.Popen, tuple[Job, str | None, float]] = {}
     failed = 0
     last_start = 0.0
     try:
@@ -195,18 +196,19 @@ def main() -> None:
             if pending and len(running) < parallel and time.time() - last_start >= args.stagger:
                 last_start = time.time()
                 job = pending.pop(0)
-                device = min(devices, key=lambda d: sum(dev == d for _, dev in running.values()))
+                device = min(devices, key=lambda d: sum(dev == d for _, dev, _ in running.values()))
                 job_env = env if device is None else {**env, "CUDA_VISIBLE_DEVICES": device}
                 job.log_dir.mkdir(parents=True, exist_ok=True)
                 stdout = open(job.log_dir / "stdout.log", "w")
                 proc = subprocess.Popen(
                     job.command(passthrough), cwd=ROOT / "stablevla", env=job_env, stdout=stdout, stderr=subprocess.STDOUT
                 )
-                running[proc] = (job, device)
+                running[proc] = (job, device, time.time())
                 print(f"start  {job.name}" + (f" on {device}" if device else ""))
             time.sleep(10)
             for proc in [p for p in running if p.poll() is not None]:
-                failed += not finish(running.pop(proc)[0], proc.returncode)
+                job, _, started = running.pop(proc)
+                failed += not finish(job, proc.returncode, (time.time() - started) / 60)
     finally:
         for proc in running:
             proc.terminate()
