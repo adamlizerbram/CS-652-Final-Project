@@ -2,11 +2,11 @@
 
 Context file for continuing work in new chat sessions. Class project (~5 weeks, started early Oct 2026): reproduce StableVLA, then make its per-frame Information Bottleneck (IB) gate temporal and test robustness to visual corruption, especially on long-horizon tasks.
 
-**Scope (default, pending final decision):** StableVLA + VLA-Adapter **Pro** on LIBERO-Spatial and LIBERO-Long; 4 corruption types at severities 3 and 5; LIBERO-Plus zero-shot (camera + noise dimensions). Variant (i) gate averaging was the planned core deliverable, but Step 5 showed the gate has almost no frame-to-frame flicker to remove, so the core question is now *where* temporal averaging must happen (before vs. after the encoder), with pixel-space smoothing (Step 7) as the main experiment. Variant (ii) windowed Gram matrix is a stretch goal, otherwise future work.
+**Scope (updated 2026-10-13):** StableVLA + VLA-Adapter **Pro** on LIBERO-Spatial and LIBERO-Long; 4 corruption types at severity 5. Severity 3 and LIBERO-Plus zero-shot were cut for compute (see Step 4); LIBERO-Plus is future work. Variant (i) gate averaging was the planned core deliverable, but Step 5 showed the gate has almost no frame-to-frame flicker to remove, so the core question is now *where* temporal averaging must happen (before vs. after the encoder), with pixel-space smoothing (Step 7) as the main experiment. Variant (ii) windowed Gram matrix is a stretch goal, otherwise future work.
 
 Items marked **[verify]** are inferred from papers, not from reading the code. Check them in the repo before relying on them. Items marked **[resolved]** were checked against the code.
 
-**Status (2026-10-13):** Steps 0–3 and 5 done (LIBERO-Plus deferred to week 2); Step 4 next. Step 5 found the gate-averaging premise weak, so Steps 6–7 were reframed (see Step 5 findings). Setup lives in `scripts/` (see `env.sh`, `install_stablevla.sh`); StableVLA is vendored at `stablevla/` (HumanNet@68eb86d, MIT, minus `figure/`), so all model edits are diffs against that first commit. Compute: SDSU VERNE JupyterHub, max container = 4 × MIG 1g.10gb A100 slices (≈10 GB, 1/7 of the SMs each), 8 CPUs, 16 GB RAM. Each eval job needs ≈4.2 GB GPU and ≈4 GB RAM, so **RAM caps it at 3 parallel jobs** (4 jobs hit the 16 GB limit). Only `/home/jovyan` persists.
+**Status (2026-10-13):** Steps 0–3 and 5 done (LIBERO-Plus cut from scope); Step 4 (severity 5 only) next. Step 5 found the gate-averaging premise weak, so Steps 6–7 were reframed (see Step 5 findings). Setup lives in `scripts/` (see `env.sh`, `install_stablevla.sh`); StableVLA is vendored at `stablevla/` (HumanNet@68eb86d, MIT, minus `figure/`), so all model edits are diffs against that first commit. Compute: SDSU VERNE JupyterHub, max container = 4 × MIG 1g.10gb A100 slices (≈10 GB, 1/7 of the SMs each), 8 CPUs, 16 GB RAM. Each eval job needs ≈4.2 GB GPU and ≈4 GB RAM, so **RAM caps it at 3 parallel jobs** (4 jobs hit the 16 GB limit). Only `/home/jovyan` persists.
 
 ---
 
@@ -18,7 +18,7 @@ Items marked **[verify]** are inferred from papers, not from reading the code. C
 | 1 | Reproduce VLA-Adapter | 1 | Yes |
 | 2 | Reproduce StableVLA | 1 | Yes (fallback exists) |
 | 3 | Corruption pipeline | 1 | Yes |
-| 4 | Baseline evaluation (LIBERO + LIBERO-Plus) | 2 | Yes |
+| 4 | Baseline evaluation (LIBERO, severity 5) | 2 | Yes |
 | 5 | Gate instrumentation | 2 | Yes |
 | 6 | Variant (i): gate averaging | 3 | Yes, confirmatory test (predicted null) |
 | 7 | Where to average: pixel vs. feature vs. gate | 3 | Yes, core result |
@@ -40,7 +40,7 @@ Do these first; they determine whether the plan is viable.
 3. **Get StableVLA.** Code: `DAGroup-PKU/HumanNet/tree/main/src/model/StableVLA`. Weights: HuggingFace `DAGroup-PKU/StableVLA`. Confirm the checkpoint loads and produces actions.
    - If it works: skip the vision-language alignment stage entirely by warm-starting from these weights.
    - If it doesn't: fallback is to port the IB-Adapter (~60 lines, see Technical Reference) into VLA-Adapter yourself and compare against StableVLA's published numbers.
-4. **Install LIBERO-Plus** (`sylvestf/LIBERO-plus`). It is a drop-in replacement (`pip install -e .`), so install it in a separate environment or confirm it doesn't break standard LIBERO.
+4. **Install LIBERO-Plus** (`sylvestf/LIBERO-plus`). **Cut (2026-10-13):** out of scope for compute; not installed. It is a drop-in replacement (`pip install -e .`), so install it in a separate environment or confirm it doesn't break standard LIBERO.
 5. `pip install imagecorruptions` for the corruption pipeline.
 
 **Check while exploring the code [resolved]:**
@@ -111,7 +111,7 @@ Insert this between the simulator's observation and the policy's preprocessing i
 | Blur | defocus_blur | deterministic |
 | Digital | jpeg_compression | deterministic |
 
-Severities 3 and 5. Glass blur is very slow; StableVLA dropped it outside Spatial.
+Severities 3 and 5 originally; severity 5 only since 2026-10-13 (see Step 4). Glass blur is very slow; StableVLA dropped it outside Spatial.
 
 **[resolved] Measured per-call behavior** (imagecorruptions 1.1.2, the env's pinned versions, 256×256): applying each corruption twice to the same image, gaussian/shot/impulse/speckle noise, **fog**, snow, frost, spatter, motion blur, glass blur, and elastic transform are resampled every call; defocus/gaussian/zoom blur, jpeg_compression, contrast, brightness, saturate, and pixelate are fixed given the image. Fog is therefore stochastic (a new plasma fractal per call), so it was replaced by jpeg_compression to keep two of each kind. The four chosen corruptions cost <10 ms per frame (glass blur ≈0.5 s, zoom blur ≈70 ms). `scripts/corruption_gallery.py FRAME` renders the figure (clean, s3, s5, a second s5 call, and their difference) for the write-up.
 
@@ -121,11 +121,24 @@ Severities 3 and 5. Glass blur is very slow; StableVLA dropped it outside Spatia
 
 ## Step 4 — Baseline evaluation (week 2)
 
-Run VLA-Adapter and StableVLA on:
-- LIBERO-Spatial and LIBERO-Long: clean + 4 corruption types × severities {3, 5}
-- LIBERO-Plus zero-shot (trained on standard LIBERO, no LIBERO-Plus fine-tuning): camera viewpoint and sensor noise dimensions
+Run VLA-Adapter and StableVLA on LIBERO-Spatial and LIBERO-Long: clean + 4 corruption types at severity 5, 20 episodes per task.
 
-**Budget evaluation compute.** Rollout count = suites × conditions × episodes. With 2 suites × 9 conditions (1 clean + 4 × 2) × 500 episodes = 9,000 rollouts per model configuration. Long episodes can run several hundred env steps. Recommendations:
+**Scope cut (2026-10-13), for compute:**
+- **Severity 3 dropped.** Severity 5 is where the paper's effects are largest, where Step 5 measured the gate, and where Steps 6–7 run, so the core comparisons are intact. Lost: the severity curve and the paper's Spatial s3 target (94.3).
+- **LIBERO-Plus dropped** (originally: zero-shot on the camera-viewpoint and sensor-noise dimensions). It needs a separate install and runner support, and the reframed question (where to average, Step 7) doesn't depend on it. Report as future work.
+- At 200 episodes per suite the 95% CI near p = 0.5 is ±7 points; paired McNemar tests (Step 10) recover most of that power.
+
+**Command** (one runner; it keeps 3 jobs running and queues the rest):
+
+```bash
+python scripts/run_evals.py \
+  --conditions clean gaussian_noise-s5 impulse_noise-s5 defocus_blur-s5 jpeg_compression-s5 \
+  -- --gate_save_full_episodes 200
+```
+
+20 jobs. `--gate_save_full_episodes 200` saves full gates for every StableVLA episode (≈7 GB; no-op for VLA-Adapter), so `scripts/gate_premise.py` can measure E0 on all tasks of both suites instead of the 2 episodes behind the Step 5 table. The clean n20 jobs give the clean gate reference, and since clean runs are deterministic their episodes 0–19 should match the n50 CSVs row for row. Estimated 35–45 h: failed s5 episodes run to the step limit (520 on Long), so the Long s5 jobs dominate.
+
+**Budget evaluation compute.** Rollout count = suites × conditions × episodes. With 2 suites × 5 conditions (1 clean + 4 × severity 5) × 200 episodes = 2,000 rollouts per model configuration. Long episodes can run several hundred env steps. Recommendations:
 - Use 20 episodes per task (200 per suite) for sweeps and exploratory runs; use the full 50 per task only for final configurations.
 - Run environments in parallel processes if memory allows.
 - Log results per episode to disk as they finish so a crash doesn't lose progress.
@@ -133,7 +146,7 @@ Run VLA-Adapter and StableVLA on:
 
 Draft the full results table now with empty cells and fill it in as numbers arrive.
 
-**Runner:** `scripts/run_evals.py` (in the stablevla env, in tmux) runs model × suite × condition jobs as parallel processes on the one GPU, skips finished jobs on rerun, and writes per-episode CSVs to `results/eval/` plus `results/eval/summary.csv`. At ~35 s/episode (Spatial) and an estimated ~70 s (Long), one model at 20 episodes/task is ~17 h (Spatial) + ~35 h (Long) sequentially; with 3 parallel jobs (≈8 min per 10 Spatial episodes each, vs ≈7 min alone), Steps 1–2 (clean, 50/task, both models and suites) take ≈11 h and the full Step 4 sweep at 20/task ≈40 h. Cutting per-job RAM below ≈3.3 GB would allow a 4th job.
+**Runner:** `scripts/run_evals.py` (in the stablevla env, in tmux) runs model × suite × condition jobs as parallel processes on the one GPU, skips finished jobs on rerun, and writes per-episode CSVs to `results/eval/` plus `results/eval/summary.csv`. At ~35 s/episode (Spatial) and an estimated ~70 s (Long), one model at 20 episodes/task is ~17 h (Spatial) + ~35 h (Long) sequentially; with 3 parallel jobs (≈8 min per 10 Spatial episodes each, vs ≈7 min alone), Steps 1–2 (clean, 50/task, both models and suites) take ≈11 h. (The original severity {3, 5} sweep was estimated at ≈40 h before accounting for failed corrupted episodes running to the step limit.) Cutting per-job RAM below ≈3.3 GB would allow a 4th job.
 
 ---
 
@@ -189,7 +202,7 @@ What this shows:
 - **The gate does not close on noise:** O changes by +0.1%, the wrong direction for "O lower under corruption". With E0 large and O flat, corruption changes *which* channels pass, not *how much*.
 - **Mechanism:** by the time per-frame noise reaches the gate it has passed through nonlinear encoders and a Gram sum over N = 512 tokens, which turns it into a mostly fixed offset. Averaging across frames can't remove an offset; averaging has to happen before the nonlinearity, where the noise is still independent per frame.
 
-Caveat: E0 comes from 2 episodes of one task (task 0, ep 0–1; full gates are saved for the first 2 episodes per job). For the removable share to reach 20%, E0 would need to be ~2.5× smaller in both. Before the write-up, confirm on more scenes: one clean and one impulse_noise-s5 job with `-- --gate_save_full_episodes 20`, then rerun `gate_premise.py`.
+Caveat: E0 comes from 2 episodes of one task (task 0, ep 0–1; full gates are saved for the first 2 episodes per job). For the removable share to reach 20%, E0 would need to be ~2.5× smaller in both. The Step 4 sweep saves full gates for every StableVLA episode, so rerun `gate_premise.py` on it to confirm on all tasks of both suites before the write-up.
 
 **Decision (2026-10-13):** this is the "V similar → pivot" case above, with a mechanism. Step 5 becomes a headline result (the gate's corruption error is ~90% shift, which explains why gate smoothing can't help). Step 6 shrinks to a confirmatory test of that prediction. Step 7's pixel-space smoothing becomes the main experiment, testing *where* to average.
 
