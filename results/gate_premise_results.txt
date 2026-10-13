@@ -1,0 +1,41 @@
+== stablevla / spatial / 1 / gatecheck
+   clean: 10 episodes, V 1.18e-02 ± 7.3e-04, O 4.75e-01 ± 4.8e-05
+
+== stablevla / spatial / 2 / gate
+   clean: 20 episodes, V 1.21e-02 ± 4.9e-04, O 4.75e-01 ± 3.7e-05
+
+   defocus_blur-s5 (fixed), 20 paired episodes
+     V ratio corrupt/clean  median 1.13  (IQR 0.93-1.29)
+     dO openness shift      3.00e-04 ± 5.7e-05
+     wobble, all calls      3.54e-04 ± 3.4e-04
+     wobble, first 5 calls  1.36e-03 ± 2.9e-04  (20 episodes)
+     E0 first-call error    2.36e-02 ± 4.8e-03  (2 episodes; 2.0x clean V)
+     shift^2 ~ 2.33e-02   removable share wobble/E0 <= 1%
+     max gate-error cut by EMA  k=2: 1%  k=4: 1%  k=8: 1%
+
+   gaussian_noise-s5 (resampled), 20 paired episodes
+     V ratio corrupt/clean  median 1.40  (IQR 1.16-1.59)
+     dO openness shift      6.12e-04 ± 4.9e-05
+     wobble, all calls      2.15e-03 ± 3.3e-04
+     wobble, first 5 calls  2.27e-03 ± 4.1e-04  (20 episodes)
+     E0 first-call error    2.66e-02 ± 2.7e-03  (2 episodes; 2.2x clean V)
+     shift^2 ~ 2.45e-02   removable share wobble/E0 <= 8%
+     max gate-error cut by EMA  k=2: 4%  k=4: 6%  k=8: 7%
+
+   impulse_noise-s5 (resampled), 20 paired episodes
+     V ratio corrupt/clean  median 1.50  (IQR 1.32-1.67)
+     dO openness shift      6.05e-04 ± 4.8e-05
+     wobble, all calls      2.45e-03 ± 3.7e-04
+     wobble, first 5 calls  2.27e-03 ± 3.4e-04  (20 episodes)
+     E0 first-call error    2.75e-02 ± 2.1e-03  (2 episodes; 2.3x clean V)
+     shift^2 ~ 2.50e-02   removable share wobble/E0 <= 9%
+     max gate-error cut by EMA  k=2: 4%  k=4: 7%  k=8: 8%
+
+   jpeg_compression-s5 (fixed), 20 paired episodes
+     V ratio corrupt/clean  median 1.11  (IQR 1.06-1.21)
+     dO openness shift      1.65e-04 ± 3.8e-05
+     wobble, all calls      8.24e-04 ± 1.4e-04
+     wobble, first 5 calls  6.38e-04 ± 2.3e-04  (20 episodes)
+     E0 first-call error    1.91e-02 ± 1.6e-03  (2 episodes; 1.6x clean V)
+     shift^2 ~ 1.83e-02   removable share wobble/E0 <= 4%
+     max gate-error cut by EMA  k=2: 2%  k=4: 3%  k=8: 4%
