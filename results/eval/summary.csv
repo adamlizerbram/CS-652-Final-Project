@@ -1,0 +1,5 @@
+model,suite,condition,trials,tag,n,successes,rate,se
+stablevla,long,clean,50,,500,467,0.9340,0.0111
+stablevla,spatial,clean,50,,500,490,0.9800,0.0063
+vla-adapter-pro,long,clean,50,,500,484,0.9680,0.0079
+vla-adapter-pro,spatial,clean,50,,500,495,0.9900,0.0044
