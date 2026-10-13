@@ -30,6 +30,7 @@ TASKS_PER_SUITE = 10
 CORRUPTIONS = ["gaussian_noise", "impulse_noise", "defocus_blur", "jpeg_compression"]
 DEFAULT_CONDITIONS = ["clean"] + [f"{c}-s{s}" for c in CORRUPTIONS for s in (3, 5)]
 EPISODE_RE = re.compile(r"EPISODE_RESULT task_id=(\d+) episode=(\d+) success=(\d) steps=(\d+)")
+GATE_RE = re.compile(r"GATE_STATS task_id=(\d+) episode=(\d+) calls=(\d+) openness=(\S+) variation=(\S+)")
 META_FIELDS = ["model", "suite", "condition", "trials", "tag"]
 
 
@@ -78,10 +79,14 @@ def parse_episodes(job: Job) -> list[dict]:
     logs = sorted(job.log_dir.glob("EVAL-*.txt"), key=lambda p: p.stat().st_mtime)
     if not logs:
         return []
+    text = logs[-1].read_text()
     meta = {f: getattr(job, f) for f in META_FIELDS}
+    # Gate stats exist only for models with an IB gate (StableVLA); blank otherwise.
+    gates = {(t, e): (c, o, v) for t, e, c, o, v in GATE_RE.findall(text)}
     return [
-        {**meta, "task_id": int(t), "episode": int(e), "success": int(s), "steps": int(n)}
-        for t, e, s, n in EPISODE_RE.findall(logs[-1].read_text())
+        {**meta, "task_id": int(t), "episode": int(e), "success": int(s), "steps": int(n),
+         **dict(zip(["gate_calls", "gate_openness", "gate_variation"], gates.get((t, e), ("", "", ""))))}
+        for t, e, s, n in EPISODE_RE.findall(text)
     ]
 
 

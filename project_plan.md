@@ -156,6 +156,8 @@ What to look for:
 
 Storing full gates is large (H × d² floats per call). Store V and O online, plus full gates for a handful of episodes for visualization.
 
+**Implemented:** `EfficientChannelAttention` has a `gate_hook` applied to σ(G) before the τ multiply (identity when unset; verified bitwise-identical outputs). `stablevla/prismatic/util/temporal_gate.py` has `GateRecorder`, which `run_libero_eval_noise.py` attaches by default (`--gate_stats`, no-op for VLA-Adapter). Outputs per job in `logs/eval/<job>/gates/`: `gate_calls.jsonl` (per-call, per-head O and V for every episode) and `gates_task*_ep*.npz` (full σ(G) for the first `--gate_save_full_episodes` episodes). Per-episode O and V also land in the `gate_*` columns of `results/eval/<job>.csv`, so every Step 4 run measures the premise for free. The Step 6 EMA plugs into the same hook.
+
 ---
 
 ## Step 6 — Variant (i): gate averaging (week 3, core result)

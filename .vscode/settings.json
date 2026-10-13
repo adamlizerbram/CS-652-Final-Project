@@ -80,6 +80,9 @@
     "VLA"
   ],
 
+  // Keep vendored code byte-identical to upstream except for our deliberate edits.
+  "ruff.exclude": ["**/stablevla/**", "**/third_party/**"],
+
   "[python]": {
     "editor.defaultFormatter": "charliermarsh.ruff",
     "editor.codeActionsOnSave": {
