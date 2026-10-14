@@ -1,5 +1,17 @@
 model,suite,condition,trials,tag,n,successes,rate,se
 stablevla,long,clean,50,,500,467,0.9340,0.0111
+stablevla,long,impulse_noise-s5,20,,200,66,0.3300,0.0332
+stablevla,spatial,clean,1,gatecheck,10,10,1.0000,0.0000
+stablevla,spatial,clean,2,gate,20,20,1.0000,0.0000
+stablevla,spatial,clean,20,,200,196,0.9800,0.0099
 stablevla,spatial,clean,50,,500,490,0.9800,0.0063
+stablevla,spatial,defocus_blur-s5,2,gate,20,14,0.7000,0.1025
+stablevla,spatial,defocus_blur-s5,20,,200,136,0.6800,0.0330
+stablevla,spatial,gaussian_noise-s5,2,gate,20,13,0.6500,0.1067
+stablevla,spatial,impulse_noise-s5,2,gate,20,16,0.8000,0.0894
+stablevla,spatial,impulse_noise-s5,20,,200,161,0.8050,0.0280
+stablevla,spatial,jpeg_compression-s5,2,gate,20,20,1.0000,0.0000
 vla-adapter-pro,long,clean,50,,500,484,0.9680,0.0079
+vla-adapter-pro,long,impulse_noise-s5,20,,200,2,0.0100,0.0070
 vla-adapter-pro,spatial,clean,50,,500,495,0.9900,0.0044
+vla-adapter-pro,spatial,impulse_noise-s5,20,,200,73,0.3650,0.0340

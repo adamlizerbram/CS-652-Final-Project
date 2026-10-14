@@ -1,0 +1,11 @@
+model,suite,condition,trials,tag,task_id,episode,success,steps,gate_calls,gate_openness,gate_variation
+stablevla,spatial,clean,1,gatecheck,0,0,1,76,10,0.474803,1.276066e-02
+stablevla,spatial,clean,1,gatecheck,1,0,1,115,15,0.474540,9.384548e-03
+stablevla,spatial,clean,1,gatecheck,2,0,1,99,13,0.474598,1.117851e-02
+stablevla,spatial,clean,1,gatecheck,3,0,1,84,11,0.474609,1.060567e-02
+stablevla,spatial,clean,1,gatecheck,4,0,1,129,17,0.474740,1.048482e-02
+stablevla,spatial,clean,1,gatecheck,5,0,1,94,12,0.474904,1.640259e-02
+stablevla,spatial,clean,1,gatecheck,6,0,1,106,14,0.474668,1.393434e-02
+stablevla,spatial,clean,1,gatecheck,7,0,1,109,14,0.475033,1.339698e-02
+stablevla,spatial,clean,1,gatecheck,8,0,1,98,13,0.474797,8.838580e-03
+stablevla,spatial,clean,1,gatecheck,9,0,1,115,15,0.474811,1.136993e-02

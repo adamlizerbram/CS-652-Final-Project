@@ -1,3 +1,7 @@
+
+== stablevla / long / 20
+   no clean job to pair with; skipped
+
 == stablevla / spatial / 1 / gatecheck
    clean: 10 episodes, V 1.18e-02 ± 7.3e-04, O 4.75e-01 ± 4.8e-05
 
@@ -39,3 +43,24 @@
      E0 first-call error    1.91e-02 ± 1.6e-03  (2 episodes; 1.6x clean V)
      shift^2 ~ 1.83e-02   removable share wobble/E0 <= 4%
      max gate-error cut by EMA  k=2: 2%  k=4: 3%  k=8: 4%
+
+== stablevla / spatial / 20
+   clean: 200 episodes, V 1.23e-02 ± 1.5e-04, O 4.75e-01 ± 1.0e-05
+
+   defocus_blur-s5 (fixed), 200 paired episodes
+     V ratio corrupt/clean  median 1.11  (IQR 0.96-1.24)
+     dO openness shift      3.07e-04 ± 1.9e-05
+     wobble, all calls      4.10e-04 ± 9.5e-05
+     wobble, first 5 calls  1.50e-03 ± 9.2e-05  (200 episodes)
+     E0 first-call error    2.61e-02 ± 3.9e-04  (200 episodes; 2.1x clean V)
+     shift^2 ~ 2.57e-02   removable share wobble/E0 <= 2%
+     max gate-error cut by EMA  k=2: 1%  k=4: 1%  k=8: 1%
+
+   impulse_noise-s5 (resampled), 200 paired episodes
+     V ratio corrupt/clean  median 1.39  (IQR 1.20-1.61)
+     dO openness shift      6.30e-04 ± 1.4e-05
+     wobble, all calls      2.41e-03 ± 1.0e-04
+     wobble, first 5 calls  2.37e-03 ± 1.2e-04  (200 episodes)
+     E0 first-call error    2.29e-02 ± 2.8e-04  (200 episodes; 1.9x clean V)
+     shift^2 ~ 2.05e-02   removable share wobble/E0 <= 11%
+     max gate-error cut by EMA  k=2: 5%  k=4: 8%  k=8: 9%
