@@ -48,7 +48,7 @@ from experiments.robot.robot_utils import (
     normalize_gripper_action,
     set_seed_everywhere,
 )
-from prismatic.util.temporal_gate import GateRecorder, attach_gate_hook
+from prismatic.util.temporal_gate import GateRecorder, TemporalGateEMA, attach_gate_hook, chain_gate_hooks
 from prismatic.vla.constants import NUM_ACTIONS_CHUNK
 
 
@@ -129,6 +129,7 @@ class GenerateConfig:
     save_rollout_videos: bool = True                 # One MP4 per episode; disable for sweeps (disk quota)
     gate_stats: bool = True                          # Log IB gate openness/variation per call (no-op without an IB gate)
     gate_save_full_episodes: int = 2                 # Also save full per-call gates for the first N episodes
+    gate_ema_k: int = 0                              # EMA span k (model calls) on the IB gate; 0 or 1 = off
 
 
     # fmt: on
@@ -412,6 +413,7 @@ def run_task(
     log_file=None,
     save_version=None,
     gate_recorder=None,
+    gate_ema=None,
 ):
     """Run evaluation for a single task."""
     # Get task
@@ -451,6 +453,8 @@ def run_task(
         # Gate statistics are per episode; a missed reset would leak the previous episode's last gate.
         if gate_recorder is not None:
             gate_recorder.reset()
+        if gate_ema is not None:
+            gate_ema.reset()
 
         # Run episode
         success, replay_images = run_episode(
@@ -536,12 +540,17 @@ def eval_libero(cfg: GenerateConfig) -> float:
     # Setup logging
     log_file, local_log_filepath, run_id = setup_logging(cfg)
 
-    gate_recorder = None
+    # EMA runs before the recorder, so gate stats describe the gate the model actually uses.
+    gate_ema = TemporalGateEMA(cfg.gate_ema_k) if cfg.gate_ema_k > 1 else None
+    gate_recorder = GateRecorder(os.path.join(cfg.local_log_dir, "gates"), cfg.gate_save_full_episodes) if cfg.gate_stats else None
+    hooks = [h for h in (gate_ema, gate_recorder) if h is not None]
+    if hooks and not attach_gate_hook(model, chain_gate_hooks(*hooks)):
+        if gate_ema is not None:
+            raise ValueError("--gate_ema_k needs a model with an IB gate (StableVLA)")
+        gate_recorder = None
     if cfg.gate_stats:
-        recorder = GateRecorder(os.path.join(cfg.local_log_dir, "gates"), cfg.gate_save_full_episodes)
-        if attach_gate_hook(model, recorder):
-            gate_recorder = recorder
         log_message(f"Gate stats: {'on' if gate_recorder else 'off (model has no IB gate)'}", log_file)
+    log_message(f"Gate EMA: {f'k={cfg.gate_ema_k}, alpha={gate_ema.alpha:.3f}' if gate_ema else 'off'}", log_file)
 
     # Initialize LIBERO task suite
     benchmark_dict = benchmark.get_benchmark_dict()
@@ -568,6 +577,7 @@ def eval_libero(cfg: GenerateConfig) -> float:
             log_file,
             cfg.save_version,
             gate_recorder,
+            gate_ema,
         )
 
     # Calculate final success rate

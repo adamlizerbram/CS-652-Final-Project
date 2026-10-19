@@ -6,7 +6,7 @@ Context file for continuing work in new chat sessions. Class project (~5 weeks, 
 
 Items marked **[verify]** are inferred from papers, not from reading the code. Check them in the repo before relying on them. Items marked **[resolved]** were checked against the code.
 
-**Status (2026-10-13):** Steps 0–3 and 5 done; Step 4 (lean, 6 jobs) next. Step 5 found the gate-averaging premise weak, so Steps 6–7 were reframed (see Step 5 findings). Setup lives in `scripts/` (see `env.sh`, `install_stablevla.sh`); StableVLA is vendored at `stablevla/` (HumanNet@68eb86d, MIT, minus `figure/`), so all model edits are diffs against that first commit. Compute: SDSU VERNE JupyterHub, max container = 4 × MIG 1g.10gb A100 slices (≈10 GB, 1/7 of the SMs each), 8 CPUs, 16 GB RAM. Each eval job needs ≈4.2 GB GPU and ≈4 GB RAM, so **RAM caps it at 3 parallel jobs** (4 jobs hit the 16 GB limit). Only `/home/jovyan` persists.
+**Status (2026-10-18):** Steps 0–5 done; Step 6 code done (`--gate_ema_k`), its 2 runs next; then Step 7 code. Step 5 found the gate-averaging premise weak, so Steps 6–7 were reframed (see Step 5 findings). Setup lives in `scripts/` (see `env.sh`, `install_stablevla.sh`); StableVLA is vendored at `stablevla/` (HumanNet@68eb86d, MIT, minus `figure/`), so all model edits are diffs against that first commit. Compute: SDSU VERNE JupyterHub, max container = 4 × MIG 1g.10gb A100 slices (≈10 GB, 1/7 of the SMs each), 8 CPUs, 16 GB RAM. Each eval job needs ≈4.2 GB GPU and ≈4 GB RAM, so **RAM caps it at 3 parallel jobs** (4 jobs hit the 16 GB limit). Only `/home/jovyan` persists.
 
 ---
 
@@ -149,7 +149,7 @@ Lean set (2026-10-13), 20 episodes per task, severity 5:
 | StableVLA | clean, impulse_noise, defocus_blur | impulse_noise | Baseline for Steps 6–7; clean n20 is the full-gate reference for E0 |
 | VLA-Adapter Pro | impulse_noise | impulse_noise | Reproduces the paper's claim that StableVLA is more robust under corruption |
 
-Clean baselines otherwise come from the n50 runs (episodes 0–19). Original plan: both models × both suites × clean + 4 corruptions × severities {3, 5}, plus LIBERO-Plus. Why each condition was cut is in Compute budget above.
+Clean baselines otherwise come from the n50 runs (episodes 0–19); confirmed: StableVLA Spatial clean n20 matches n50 episodes 0–19 on success and steps in 200/200 episodes. Original plan: both models × both suites × clean + 4 corruptions × severities {3, 5}, plus LIBERO-Plus. Why each condition was cut is in Compute budget above.
 
 **Scope cuts (2026-10-13), for compute:**
 - **Severity 3 dropped.** Severity 5 is where the paper's effects are largest, where Step 5 measured the gate, and where Steps 6–7 run, so the core comparisons are intact. Lost: the severity curve and the paper's Spatial s3 target (94.3).
@@ -172,6 +172,8 @@ python scripts/run_evals.py --models stablevla --suites spatial --conditions cle
 - Script runs to go unattended; start long jobs overnight.
 
 Draft the full results table now with empty cells and fill it in as numbers arrive.
+
+**Result (2026-10-18, s5, 20/task, n = 200):** StableVLA Spatial clean 98.0, impulse_noise 80.5 ± 2.8 (paper s5 82.0), defocus_blur 68.0 ± 3.3; Long impulse_noise 33.0 ± 3.3 (paper 45.3). VLA-Adapter Pro: Spatial impulse_noise 36.5 ± 3.4, Long 1.0 ± 0.7 (paper's VLA-Adapter 26.2, version unstated). Paired on Spatial impulse_noise, StableVLA beats VLA-Adapter Pro in 100 vs. 12 discordant episodes (exact McNemar p ≈ 2e-18). `scripts/compare_runs.py BASE VARIANT` prints these paired tests.
 
 **Runner:** `scripts/run_evals.py` (in the stablevla env, in tmux) runs model × suite × condition jobs as parallel processes on the one GPU, skips finished jobs on rerun, and writes per-episode CSVs to `results/eval/` plus `results/eval/summary.csv`. At ~35 s/episode (Spatial) and an estimated ~70 s (Long), one model at 20 episodes/task is ~17 h (Spatial) + ~35 h (Long) sequentially; with 3 parallel jobs (≈8 min per 10 Spatial episodes each, vs ≈7 min alone), Steps 1–2 (clean, 50/task, both models and suites) take ≈11 h. (The original severity {3, 5} sweep was estimated at ≈40 h before accounting for failed corrupted episodes running to the step limit.) Cutting per-job RAM below ≈3.3 GB would allow a 4th job.
 
@@ -229,7 +231,7 @@ What this shows:
 - **The gate does not close on noise:** O changes by +0.1%, the wrong direction for "O lower under corruption". With E0 large and O flat, corruption changes *which* channels pass, not *how much*.
 - **Mechanism:** by the time per-frame noise reaches the gate it has passed through nonlinear encoders and a Gram sum over N = 512 tokens, which turns it into a mostly fixed offset. Averaging across frames can't remove an offset; averaging has to happen before the nonlinearity, where the noise is still independent per frame.
 
-Caveat: E0 comes from 2 episodes of one task (task 0, ep 0–1; full gates are saved for the first 2 episodes per job). For the removable share to reach 20%, E0 would need to be ~2.5× smaller in both. Step 4 saves full gates for every StableVLA episode, so rerun `gate_premise.py` on it to confirm on all 10 Spatial tasks (impulse_noise and defocus_blur) before the write-up.
+**Confirmed on all 10 Spatial tasks (2026-10-18, Step 4 runs, E0 from 200 episodes):** impulse_noise E0 2.29e-2, removable ≤ 11%, max EMA cut 5 / 8 / 9% (k = 2 / 4 / 8); defocus_blur E0 2.61e-2, removable ≤ 2%, cut 1%. The 2-episode estimates above hold: ≈ 89% (impulse) and ≈ 98% (defocus) of the gate error is a fixed shift.
 
 **Decision (2026-10-13):** this is the "V similar → pivot" case above, with a mechanism. Step 5 becomes a headline result (the gate's corruption error is ~90% shift, which explains why gate smoothing can't help). Step 6 shrinks to a confirmatory test of that prediction. Step 7's pixel-space smoothing becomes the main experiment, testing *where* to average.
 
@@ -274,6 +276,13 @@ class TemporalGateEMA:
 Hook it into `EfficientChannelAttention.forward` (`stablevla/prismatic/util/nn_utils.py:83`) right after `attn = torch.sigmoid(attn_logits) * self.temperature` and before `x_out = attn @ v_t`. Both cameras share one gate per call, so a single state per episode suffices.
 
 **Experiments (original plan, superseded by the reframe above):** k ∈ {2, 4, 8} (EMA and/or sliding window) on Spatial and Long, clean + corrupted. TTF-VLA's keyframe sweep found its best interval at K=3 and degradation beyond ~15–20, which supports small windows.
+
+**Implemented (2026-10-18):** `TemporalGateEMA` in `stablevla/prismatic/util/temporal_gate.py` (float32 state; first call passes through), enabled by `--gate_ema_k K` in `run_libero_eval_noise.py` (0 = off; errors on models without an IB gate) and reset with the recorder at every episode start. It is chained before `GateRecorder`, so a run's gate V/O describe the smoothed gate the model uses. Checked on synthetic gates: k = 4 cuts iid variance to 0.248 (expected 0.25). Run:
+
+```bash
+python scripts/run_evals.py --models stablevla --suites spatial --conditions impulse_noise-s5 clean --tag gema-k4 -- --gate_ema_k 4
+python scripts/compare_runs.py stablevla_spatial_impulse_noise-s5_n20 stablevla_spatial_impulse_noise-s5_n20_gema-k4 stablevla_spatial_clean_n20 stablevla_spatial_clean_n20_gema-k4
+```
 
 **Critical:** reset state at every episode boundary. A missed reset leaks the previous episode's gate into the next and looks like method failure.
 
