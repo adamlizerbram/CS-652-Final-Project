@@ -64,3 +64,67 @@
      E0 first-call error    2.29e-02 ± 2.8e-04  (200 episodes; 1.9x clean V)
      shift^2 ~ 2.05e-02   removable share wobble/E0 <= 11%
      max gate-error cut by EMA  k=2: 5%  k=4: 8%  k=8: 9%
+
+== stablevla / spatial / 20 / fema-k4
+   clean reference: untagged baseline
+   clean: 200 episodes, V 1.23e-02 ± 1.5e-04, O 4.75e-01 ± 1.0e-05
+
+   impulse_noise-s5 (resampled), 200 paired episodes
+     V ratio corrupt/clean  median 1.23  (IQR 1.10-1.46)
+     dO openness shift      7.10e-04 ± 2.3e-05
+     wobble, all calls      1.63e-03 ± 1.0e-04
+     wobble, first 5 calls  2.39e-03 ± 1.2e-04  (200 episodes)
+     E0 first-call error    2.47e-02 ± 1.5e-03  (2 episodes; 2.0x clean V)
+     shift^2 ~ 2.31e-02   removable share wobble/E0 <= 7%
+     max gate-error cut by EMA  k=2: 3%  k=4: 5%  k=8: 6%
+
+== stablevla / spatial / 20 / gema-k4
+   clean: 200 episodes, V 1.63e-03 ± 1.9e-05, O 4.75e-01 ± 1.2e-05
+
+   impulse_noise-s5 (resampled), 200 paired episodes
+     V ratio corrupt/clean  median 1.26  (IQR 1.11-1.45)
+     dO openness shift      6.06e-04 ± 1.4e-05
+     wobble, all calls      2.16e-04 ± 1.1e-05
+     wobble, first 5 calls  2.63e-04 ± 1.4e-05  (200 episodes)
+     E0 first-call error    2.23e-02 ± 2.3e-03  (2 episodes; 13.7x clean V)
+     shift^2 ~ 2.21e-02   removable share wobble/E0 <= 1%
+     max gate-error cut by EMA  k=2: 0%  k=4: 1%  k=8: 1%
+
+== stablevla / spatial / 20 / pix-k2
+   clean reference: untagged baseline
+   clean: 200 episodes, V 1.23e-02 ± 1.5e-04, O 4.75e-01 ± 1.0e-05
+
+   impulse_noise-s5 (resampled), 200 paired episodes
+     V ratio corrupt/clean  median 1.37  (IQR 1.22-1.57)
+     dO openness shift      5.39e-04 ± 1.5e-05
+     wobble, all calls      2.31e-03 ± 9.3e-05
+     wobble, first 5 calls  2.17e-03 ± 1.1e-04  (200 episodes)
+     E0 first-call error    2.01e-02 ± 2.7e-04  (200 episodes; 1.6x clean V)
+     shift^2 ~ 1.78e-02   removable share wobble/E0 <= 11%
+     max gate-error cut by EMA  k=2: 6%  k=4: 9%  k=8: 10%
+
+== stablevla / spatial / 20 / pix-k4
+   clean reference: untagged baseline
+   clean: 200 episodes, V 1.23e-02 ± 1.5e-04, O 4.75e-01 ± 1.0e-05
+
+   impulse_noise-s5 (resampled), 200 paired episodes
+     V ratio corrupt/clean  median 1.37  (IQR 1.19-1.60)
+     dO openness shift      5.31e-04 ± 1.7e-05
+     wobble, all calls      2.24e-03 ± 1.1e-04
+     wobble, first 5 calls  2.99e-03 ± 1.3e-04  (200 episodes)
+     E0 first-call error    1.71e-02 ± 2.2e-04  (200 episodes; 1.4x clean V)
+     shift^2 ~ 1.49e-02   removable share wobble/E0 <= 13%
+     max gate-error cut by EMA  k=2: 7%  k=4: 10%  k=8: 11%
+
+== stablevla / spatial / 20 / pix-k4-s8
+   clean reference: untagged baseline
+   clean: 200 episodes, V 1.23e-02 ± 1.5e-04, O 4.75e-01 ± 1.0e-05
+
+   impulse_noise-s5 (resampled), 200 paired episodes
+     V ratio corrupt/clean  median 1.15  (IQR 1.01-1.31)
+     dO openness shift      7.86e-04 ± 1.7e-05
+     wobble, all calls      1.02e-03 ± 9.5e-05
+     wobble, first 5 calls  1.86e-03 ± 1.3e-04  (200 episodes)
+     E0 first-call error    2.34e-02 ± 3.0e-04  (200 episodes; 1.9x clean V)
+     shift^2 ~ 2.24e-02   removable share wobble/E0 <= 4%
+     max gate-error cut by EMA  k=2: 2%  k=4: 3%  k=8: 4%
