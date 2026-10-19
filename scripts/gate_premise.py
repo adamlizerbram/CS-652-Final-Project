@@ -84,8 +84,13 @@ def main() -> None:
     for key, conds in sorted(groups.items()):
         print(f"\n== {' / '.join(filter(None, key))}")
         if "clean" not in conds:
-            print("   no clean job to pair with; skipped")
-            continue
+            # Smoothing variants run corrupted-only; their reference is the true clean gate.
+            base = groups.get((*key[:3], ""), {}).get("clean")
+            if base is None:
+                print("   no clean job to pair with; skipped")
+                continue
+            conds = {**conds, "clean": base}
+            print("   clean reference: untagged baseline")
         logs = args.root / "logs/eval"
         clean = conds["clean"]
         ref = episode_stats(jobs[clean])

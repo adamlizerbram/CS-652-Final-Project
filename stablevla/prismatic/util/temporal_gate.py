@@ -1,4 +1,4 @@
-"""Hooks on the IB gate sigmoid(G) in EfficientChannelAttention (project_plan.md Steps 5-6)."""
+"""Hooks on the IB gate sigmoid(G) in EfficientChannelAttention (project_plan.md Steps 5-6); smoothing lives in temporal_smoothing.py."""
 
 import json
 import math
@@ -27,24 +27,6 @@ def chain_gate_hooks(*hooks):
         return gate
 
     return chained
-
-
-class TemporalGateEMA:
-    """EMA of sigmoid(G) over model calls within an episode; span k maps to alpha = 1 - 2/(k+1)."""
-
-    def __init__(self, k: int):
-        self.alpha = 1 - 2 / (k + 1)
-        self.reset()
-
-    def reset(self) -> None:
-        self.state = None
-
-    @torch.no_grad()
-    def __call__(self, gate: torch.Tensor) -> torch.Tensor:
-        # float32 state: bf16 rounding (~4e-3 per entry) is comparable to the flicker being averaged.
-        g = gate.float()
-        self.state = g if self.state is None else self.alpha * self.state + (1 - self.alpha) * g
-        return self.state.to(gate.dtype)
 
 
 class GateRecorder:

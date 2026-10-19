@@ -48,7 +48,8 @@ from experiments.robot.robot_utils import (
     normalize_gripper_action,
     set_seed_everywhere,
 )
-from prismatic.util.temporal_gate import GateRecorder, TemporalGateEMA, attach_gate_hook, chain_gate_hooks
+from prismatic.util.temporal_gate import GateRecorder, attach_gate_hook, chain_gate_hooks
+from prismatic.util.temporal_smoothing import FrameWindow, TemporalEMA
 from prismatic.vla.constants import NUM_ACTIONS_CHUNK
 
 
@@ -130,6 +131,9 @@ class GenerateConfig:
     gate_stats: bool = True                          # Log IB gate openness/variation per call (no-op without an IB gate)
     gate_save_full_episodes: int = 2                 # Also save full per-call gates for the first N episodes
     gate_ema_k: int = 0                              # EMA span k (model calls) on the IB gate; 0 or 1 = off
+    feature_ema_k: int = 0                           # EMA span k (model calls) on the projector output; 0 or 1 = off
+    pixel_smooth_k: int = 0                          # Mean of the last k corrupted frames per camera; 0 or 1 = off
+    pixel_smooth_stride: int = 1                     # Env steps between averaged frames (8 = frames at model calls)
 
 
     # fmt: on
@@ -259,7 +263,7 @@ def load_initial_states(cfg: GenerateConfig, task_suite, task_id: int, log_file=
 
 
 # Add severity and corruption_name parameters
-def prepare_observation(obs, resize_size, severity=0, corruption_name='impulse_noise'):
+def prepare_observation(obs, resize_size, severity=0, corruption_name='impulse_noise', frame_window=None):
     """Prepare observation for policy input."""
     # Get preprocessed images (original uint8 images)
     img = get_libero_image(obs)
@@ -270,6 +274,10 @@ def prepare_observation(obs, resize_size, severity=0, corruption_name='impulse_n
         # imagecorruptions requires uint8 input, outputs uint8
         img = corrupt(img, severity=severity, corruption_name=corruption_name)
         wrist_img = corrupt(wrist_img, severity=severity, corruption_name=corruption_name)
+
+    if frame_window is not None:
+        img = frame_window("full", img)
+        wrist_img = frame_window("wrist", wrist_img)
 
     # Resize images to size expected by model
     img_resized = resize_image_for_policy(img, resize_size)
@@ -336,6 +344,7 @@ def run_episode(
     t = 0
     replay_images = []
     max_steps = TASK_MAX_STEPS[cfg.task_suite_name]
+    frame_window = FrameWindow(cfg.pixel_smooth_k, cfg.pixel_smooth_stride) if cfg.pixel_smooth_k > 1 else None
 
     # Run episode
     success = False
@@ -343,6 +352,9 @@ def run_episode(
         while t < max_steps + cfg.num_steps_wait:
             # Do nothing for the first few timesteps to let objects stabilize
             if t < cfg.num_steps_wait:
+                # Fill the frame window while objects settle (camera keeps streaming), so the first call is smoothed too.
+                if frame_window is not None:
+                    prepare_observation(obs, resize_size, cfg.corruption_severity, cfg.corruption_type, frame_window)
                 obs, reward, done, info = env.step(get_libero_dummy_action(cfg.model_family))
                 t += 1
                 continue
@@ -352,7 +364,8 @@ def run_episode(
                 obs, 
                 resize_size, 
                 severity=cfg.corruption_severity,
-                corruption_name=cfg.corruption_type
+                corruption_name=cfg.corruption_type,
+                frame_window=frame_window,
             )
             
             replay_images.append(img)
@@ -413,7 +426,7 @@ def run_task(
     log_file=None,
     save_version=None,
     gate_recorder=None,
-    gate_ema=None,
+    temporal_states=(),
 ):
     """Run evaluation for a single task."""
     # Get task
@@ -450,11 +463,11 @@ def run_task(
 
         log_message(f"Starting episode {task_episodes + 1}...", log_file)
 
-        # Gate statistics are per episode; a missed reset would leak the previous episode's last gate.
+        # Gate stats and EMAs are per episode; a missed reset would leak the previous episode's state.
         if gate_recorder is not None:
             gate_recorder.reset()
-        if gate_ema is not None:
-            gate_ema.reset()
+        for state in temporal_states:
+            state.reset()
 
         # Run episode
         success, replay_images = run_episode(
@@ -541,7 +554,7 @@ def eval_libero(cfg: GenerateConfig) -> float:
     log_file, local_log_filepath, run_id = setup_logging(cfg)
 
     # EMA runs before the recorder, so gate stats describe the gate the model actually uses.
-    gate_ema = TemporalGateEMA(cfg.gate_ema_k) if cfg.gate_ema_k > 1 else None
+    gate_ema = TemporalEMA(cfg.gate_ema_k) if cfg.gate_ema_k > 1 else None
     gate_recorder = GateRecorder(os.path.join(cfg.local_log_dir, "gates"), cfg.gate_save_full_episodes) if cfg.gate_stats else None
     hooks = [h for h in (gate_ema, gate_recorder) if h is not None]
     if hooks and not attach_gate_hook(model, chain_gate_hooks(*hooks)):
@@ -551,6 +564,11 @@ def eval_libero(cfg: GenerateConfig) -> float:
     if cfg.gate_stats:
         log_message(f"Gate stats: {'on' if gate_recorder else 'off (model has no IB gate)'}", log_file)
     log_message(f"Gate EMA: {f'k={cfg.gate_ema_k}, alpha={gate_ema.alpha:.3f}' if gate_ema else 'off'}", log_file)
+    feature_ema = TemporalEMA(cfg.feature_ema_k) if cfg.feature_ema_k > 1 else None
+    if feature_ema is not None:
+        model.projector.register_forward_hook(lambda module, inputs, output: feature_ema(output))
+    log_message(f"Feature EMA: {f'k={cfg.feature_ema_k}, alpha={feature_ema.alpha:.3f}' if feature_ema else 'off'}", log_file)
+    log_message(f"Pixel smoothing: {f'k={cfg.pixel_smooth_k}, stride={cfg.pixel_smooth_stride}' if cfg.pixel_smooth_k > 1 else 'off'}", log_file)
 
     # Initialize LIBERO task suite
     benchmark_dict = benchmark.get_benchmark_dict()
@@ -577,7 +595,7 @@ def eval_libero(cfg: GenerateConfig) -> float:
             log_file,
             cfg.save_version,
             gate_recorder,
-            gate_ema,
+            [h for h in (gate_ema, feature_ema) if h is not None],
         )
 
     # Calculate final success rate

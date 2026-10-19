@@ -277,7 +277,7 @@ Hook it into `EfficientChannelAttention.forward` (`stablevla/prismatic/util/nn_u
 
 **Experiments (original plan, superseded by the reframe above):** k ∈ {2, 4, 8} (EMA and/or sliding window) on Spatial and Long, clean + corrupted. TTF-VLA's keyframe sweep found its best interval at K=3 and degradation beyond ~15–20, which supports small windows.
 
-**Implemented (2026-10-18):** `TemporalGateEMA` in `stablevla/prismatic/util/temporal_gate.py` (float32 state; first call passes through), enabled by `--gate_ema_k K` in `run_libero_eval_noise.py` (0 = off; errors on models without an IB gate) and reset with the recorder at every episode start. It is chained before `GateRecorder`, so a run's gate V/O describe the smoothed gate the model uses. Checked on synthetic gates: k = 4 cuts iid variance to 0.248 (expected 0.25). Run:
+**Implemented (2026-10-18):** `TemporalEMA` in `stablevla/prismatic/util/temporal_smoothing.py` (float32 state; first call passes through), enabled by `--gate_ema_k K` in `run_libero_eval_noise.py` (0 = off; errors on models without an IB gate) and reset with the recorder at every episode start. It is chained before `GateRecorder`, so a run's gate V/O describe the smoothed gate the model uses. Checked on synthetic gates: k = 4 cuts iid variance to 0.248 (expected 0.25). Run:
 
 ```bash
 python scripts/run_evals.py --models stablevla --suites spatial --conditions impulse_noise-s5 clean --tag gema-k4 -- --gate_ema_k 4
@@ -295,6 +295,14 @@ python scripts/compare_runs.py stablevla_spatial_impulse_noise-s5_n20 stablevla_
 **Staged runs (StableVLA, 20/task, ≈ 37 job-h):**
 1. **Spatial (≈ 21 job-h):** pixel k = 2, pixel k = 4, feature EMA k = 4, each on impulse_noise-s5 + clean; then defocus_blur-s5 for the best pixel config (the resampled-vs-fixed test). These can run alongside Step 6's two Spatial jobs.
 2. **Long (≈ 16 job-h):** only the best Spatial config, on impulse_noise-s5 + clean, for the horizon comparison (Step 10 DiD).
+
+**Implemented (2026-10-18)** in `stablevla/prismatic/util/temporal_smoothing.py`, flags in `run_libero_eval_noise.py`:
+- `--pixel_smooth_k K --pixel_smooth_stride S`: `FrameWindow`, per-camera mean of the last K corrupted 256×256 frames taken S env steps apart, before resizing. Built per episode in `run_episode` and filled during the 10 settle steps, so the first call is already smoothed and `gate_premise.py`'s E0 measures how much pixel averaging shrinks the shift. S = 1 (main) blurs only K−1 steps of motion; S = 8 uses the frames at model calls, the same timing as gate/feature EMA, and is run once as a motion-blur ablation.
+- `--feature_ema_k K`: `TemporalEMA` on `model.projector`'s output (512 tokens, before proprio is appended) via a forward hook, reset per episode.
+- `gate_premise.py` pairs tagged runs that have no clean job of their own with the untagged clean baseline (the true clean gate).
+
+**Round A** (decided 2026-10-18; impulse_noise-s5 only, clean deferred to configs that matter; 4 jobs ≈ 13 job-h): pixel k = 4 (`pix-k4`), pixel k = 2 (`pix-k2`), pixel k = 4 stride 8 (`pix-k4-s8`), feature k = 4 (`fema-k4`). Pixel jobs save full gates for every episode (`--gate_save_full_episodes 200`) for E0.
+**Round B:** clean + defocus_blur-s5 for the best pixel config; clean for feature EMA only if it helps (2–3 jobs ≈ 6–9 job-h). Then stage 2 (Long) for the winner.
 
 Original framing: controls answer "is the gain from smoothing the *gate* specifically, or from any temporal smoothing?"
 

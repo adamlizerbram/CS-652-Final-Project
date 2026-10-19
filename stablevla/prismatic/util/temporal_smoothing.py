@@ -1,0 +1,38 @@
+"""Inference-time temporal smoothing at three places: input pixels, projector features, IB gate (Steps 6-7)."""
+
+from collections import defaultdict, deque
+
+import numpy as np
+import torch
+
+
+class TemporalEMA:
+    """EMA of a tensor over model calls within an episode; span k maps to alpha = 1 - 2/(k+1)."""
+
+    def __init__(self, k: int):
+        self.alpha = 1 - 2 / (k + 1)
+        self.reset()
+
+    def reset(self) -> None:
+        self.state = None
+
+    @torch.no_grad()
+    def __call__(self, x: torch.Tensor) -> torch.Tensor:
+        # float32 state: bf16 rounding (~4e-3 per entry) is comparable to the flicker being averaged.
+        x32 = x.float()
+        self.state = x32 if self.state is None else self.alpha * self.state + (1 - self.alpha) * x32
+        return self.state.to(x.dtype)
+
+
+class FrameWindow:
+    """Per-camera mean of the last k frames taken `stride` env steps apart; fewer frames at episode start."""
+
+    def __init__(self, k: int, stride: int = 1):
+        self.k, self.stride = k, stride
+        self.frames = defaultdict(lambda: deque(maxlen=(k - 1) * stride + 1))
+
+    def __call__(self, camera: str, img: np.ndarray) -> np.ndarray:
+        buf = self.frames[camera]
+        buf.append(img)
+        picked = list(buf)[::-self.stride]
+        return np.rint(np.mean(picked, axis=0)).astype(np.uint8)
