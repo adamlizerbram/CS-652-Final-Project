@@ -410,9 +410,21 @@ At g = 0 the model is exactly StableVLA, so you can warm-start from released wei
 Key figures:
 1. Success rate per suite, clean and corrupted, all methods (grouped bars with CIs).
 2. Robustness gap Δ on Spatial vs. Long per method (the horizon-sensitivity result).
-3. Gate error split into shift vs. flicker per corruption (Step 5 table; mechanism evidence).
+3. Gate error split into shift vs. flicker per corruption (Step 5 table; mechanism evidence). Extend with stacked E0 bars (shift² + wobble) for the pixel runs (pix-k2, pix-k4, pix-k4-s8) under impulse: pixel smoothing should shrink the shift, gate EMA can't.
 4. Gain by corruption type and averaging location (pixel / feature / gate), stochastic vs. deterministic.
-5. k sweep (pixel smoothing).
+5. k sweep (pixel smoothing), with stride 1 vs. stride 8 as two lines (motion-blur ablation).
+
+Candidate figures (to choose from later):
+- **Corruption gallery:** `figures/corruptions.png` (done, `scripts/corruption_gallery.py`). Optionally extend with pixel-smoothed inputs (k = 2, k = 4, stride 8) to show denoising vs. motion blur.
+- **Pipeline schematic:** pixels → encoder → IB gate → projector → policy, marking where pixel / feature / gate averaging act, annotated with each one's ΔSR.
+- **Predicted vs. measured gate-EMA gain:** Step 5 ceiling (≤ 5 / 8 / 9% gate-error cut at k = 2 / 4 / 8) beside gema-k4's measured V reduction and ΔSR; frames Step 6's null result as predicted.
+- **Gate scatter (gate values before/after):** hexbin of σ(G) entries, clean (x) vs. corrupted (y), panels for baseline, gema-k4, pix-k4; off-diagonal spread = shift. Needs full gates (`.npz`). Gate EMA passes the first call through, so gema-k4 panels must use calls 2–5 (scene ≈ unchanged); gema-k4 was run without `--gate_save_full_episodes`, so this needs a small rerun (`--trials 2 --gate_save_full_episodes 20`, clean + impulse, < 1 job-h). Optional appendix: one head's 56×56 gate-difference heatmap.
+- **Gate flicker over time:** per-call V vs. call index (mean ± band over episodes) for clean, impulse, impulse + each fix. From `gate_calls.jsonl`; no full gates needed.
+- **Paired outcome plot:** per fix vs. baseline, episodes fixed vs. broken (McNemar discordant pairs from `compare_runs.py`).
+- **Per-task heatmap:** SR for 10 Spatial tasks × (condition, method); which tasks break under noise and which a fix recovers.
+- **Success-by-step curves:** cumulative success vs. env steps (CSV `steps` column); shows corruption slowing the policy, not just failing it.
+- **Horizon motivation:** Long impulse SR, StableVLA 33% vs. VLA-Adapter-Pro 1% (Spatial 81% vs. 37%); framed as motivation, not a model comparison.
+- **Rollout videos:** synchronized grid (clean | corrupted | corrupted + fix) per chosen episode, with a gate-error sparkline under each panel; plus a 5–6 keyframe filmstrip for the PDF. Pick discordant episodes (baseline fails, fix succeeds) from the paired data, and one success + one failure per corruption. Sweeps ran with `--save_rollout_videos False`; eval is deterministic, so rerun only the chosen (task, episode) pairs with videos on.
 
 Mon–Tue: finalize numbers and figures. Wed–Thu: write. Fri: buffer.
 
