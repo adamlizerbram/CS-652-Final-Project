@@ -1,13 +1,15 @@
 """Run LIBERO evals (model x suite x condition) as parallel processes on one GPU.
 
 Run inside the stablevla env, in tmux. Finished jobs are skipped on rerun, so a crash only loses in-flight jobs.
-Extra eval flags go after `--`, e.g. `-- --seed 8`.
+Extra eval flags go after `--`, e.g. `-- --seed 8`. Several variants share one runner (and its job cap) via repeated
+`--variant TAG "FLAGS"`, e.g. `--variant pix-k4 "--pixel_smooth_k 4" --variant fema-k4 "--feature_ema_k 4"`.
 """
 
 import argparse
 import csv
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -41,6 +43,7 @@ class Job:
     condition: str
     trials: int
     tag: str
+    flags: tuple[str, ...] = ()
 
     @property
     def name(self) -> str:
@@ -70,6 +73,7 @@ class Job:
             "--save_rollout_videos", "False",
             "--local_log_dir", str(self.log_dir),
             "--run_id_note", self.name,
+            *self.flags,
             *passthrough,
         ]
 
@@ -163,6 +167,10 @@ def main() -> None:
     parser.add_argument("--conditions", nargs="+", default=DEFAULT_CONDITIONS, help="'clean' or '<corruption>-s<severity>'")
     parser.add_argument("--trials", type=int, default=20, help="episodes per task (paper: 50)")
     parser.add_argument("--tag", default="", help="suffix for variant runs, e.g. ema-k4")
+    parser.add_argument("--variant", nargs=2, action="append", metavar=("TAG", "FLAGS"),
+                        help="repeatable; replaces --tag; FLAGS go to the eval script for this variant only")
+    parser.add_argument("--device-offset", type=int, default=0,
+                        help="start on the Nth device; runners don't see each other's jobs, so give a second runner free slices")
     parser.add_argument("--jobs-per-device", type=int, default=2, help="~4.2 GB GPU memory per job; a 1g.10gb slice fits 2")
     parser.add_argument("--max-jobs", type=int, default=3, help="total cap; each job needs ~4 GB RAM, so 16 GB fits 3")
     parser.add_argument("--threads-per-job", type=int, default=2)
@@ -172,15 +180,19 @@ def main() -> None:
     parser.add_argument("--status", action="store_true", help="show progress of the selected jobs and exit")
     args = parser.parse_args(argv)
 
+    if args.variant and args.tag:
+        parser.error("use --tag or --variant, not both")
+    variants = [(tag, tuple(shlex.split(flags))) for tag, flags in args.variant or [(args.tag, "")]]
     jobs = [
-        Job(m, s, c, args.trials, args.tag)
-        for m in args.models for s in args.suites for c in args.conditions
+        Job(m, s, c, args.trials, tag, flags)
+        for tag, flags in variants for m in args.models for s in args.suites for c in args.conditions
     ]
     if args.status:
         print_status(jobs)
         return
     pending = [j for j in jobs if args.force or not j.result_csv.exists()]
     devices = detect_devices()
+    devices = devices[args.device_offset % len(devices):] + devices[: args.device_offset % len(devices)]
     parallel = min(args.jobs_per_device * len(devices), args.max_jobs or len(pending) or 1)
     print(f"{len(jobs)} jobs, {len(jobs) - len(pending)} already done, {len(pending)} to run")
     print(f"{len(devices)} device(s), up to {args.jobs_per_device} jobs each, {parallel} at a time")

@@ -492,6 +492,7 @@ On LIBERO-Long, StableVLA scores 93.6 clean vs. VLA-Adapter's 94.4, and p_drop �
 - The VLA-Adapter baseline is the **Pro** checkpoint; StableVLA is built on Pro.
 - In the code, τ multiplies the gate after the sigmoid, and the logits are scaled by 1/√d. The paper's σ(G·τ) is not what runs.
 - Upstream installs break on unpinned packages (numpy 2, tensorflow-metadata 1.21, mujoco ≥3.12, PyOpenGL 3.1.0, setuptools ≥82). Pins and reasons live in `scripts/constraints-stablevla.txt` and `scripts/install_stablevla.sh`.
+- Separate `run_evals.py` processes don't see each other's jobs: each starts on the first MIG slice, so several at once overload it (and >3 jobs total exceed RAM). Put variants in one runner (`--variant TAG "FLAGS"`, repeatable); a second concurrent runner needs `--max-jobs` and `--device-offset` so the total stays ≤ 3 on free slices.
 - The eval script saves an MP4 per episode by default; pass `--save_rollout_videos False` for sweeps (80 GB quota).
 
 ---
