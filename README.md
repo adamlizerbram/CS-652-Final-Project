@@ -1,6 +1,6 @@
 # CS-652-Final-Project
 
-My final project for CS 652 Deep Learning: reproduce [StableVLA](https://arxiv.org/abs/2605.18287) and make its per-frame Information Bottleneck gate temporal, then test robustness to visual corruption on LIBERO. The research plan, findings so far, and schedule are in [project_plan.md](project_plan.md).
+My final project for CS 652 Deep Learning: reproduce [StableVLA](https://arxiv.org/abs/2605.18287) and make its per-frame Information Bottleneck gate temporal, then test robustness to visual corruption on LIBERO. The research plan and schedule are in [project_plan.md](project_plan.md); results per step are in [findings.md](findings.md).
 
 ## Repository layout
 
