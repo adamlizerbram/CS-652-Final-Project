@@ -25,14 +25,16 @@ class TemporalEMA:
 
 
 class FrameWindow:
-    """Per-camera mean of the last k frames taken `stride` env steps apart; fewer frames at episode start."""
+    """Per-camera mean or median of the last k frames taken `stride` env steps apart; fewer frames at episode start."""
 
-    def __init__(self, k: int, stride: int = 1):
+    def __init__(self, k: int, stride: int = 1, mode: str = "mean"):
         self.k, self.stride = k, stride
+        # Median suits impulse noise: the mean of salt-and-pepper frames is biased toward gray.
+        self.reduce = {"mean": np.mean, "median": np.median}[mode]
         self.frames = defaultdict(lambda: deque(maxlen=(k - 1) * stride + 1))
 
     def __call__(self, camera: str, img: np.ndarray) -> np.ndarray:
         buf = self.frames[camera]
         buf.append(img)
         picked = list(buf)[::-self.stride]
-        return np.rint(np.mean(picked, axis=0)).astype(np.uint8)
+        return np.rint(self.reduce(picked, axis=0)).astype(np.uint8)

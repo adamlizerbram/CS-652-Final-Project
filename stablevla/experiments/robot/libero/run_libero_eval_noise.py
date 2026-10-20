@@ -134,6 +134,7 @@ class GenerateConfig:
     feature_ema_k: int = 0                           # EMA span k (model calls) on the projector output; 0 or 1 = off
     pixel_smooth_k: int = 0                          # Mean of the last k corrupted frames per camera; 0 or 1 = off
     pixel_smooth_stride: int = 1                     # Env steps between averaged frames (8 = frames at model calls)
+    pixel_smooth_mode: str = "mean"                  # "mean" or "median" over the window
 
 
     # fmt: on
@@ -344,7 +345,9 @@ def run_episode(
     t = 0
     replay_images = []
     max_steps = TASK_MAX_STEPS[cfg.task_suite_name]
-    frame_window = FrameWindow(cfg.pixel_smooth_k, cfg.pixel_smooth_stride) if cfg.pixel_smooth_k > 1 else None
+    frame_window = (
+        FrameWindow(cfg.pixel_smooth_k, cfg.pixel_smooth_stride, cfg.pixel_smooth_mode) if cfg.pixel_smooth_k > 1 else None
+    )
 
     # Run episode
     success = False
@@ -568,7 +571,7 @@ def eval_libero(cfg: GenerateConfig) -> float:
     if feature_ema is not None:
         model.projector.register_forward_hook(lambda module, inputs, output: feature_ema(output))
     log_message(f"Feature EMA: {f'k={cfg.feature_ema_k}, alpha={feature_ema.alpha:.3f}' if feature_ema else 'off'}", log_file)
-    log_message(f"Pixel smoothing: {f'k={cfg.pixel_smooth_k}, stride={cfg.pixel_smooth_stride}' if cfg.pixel_smooth_k > 1 else 'off'}", log_file)
+    log_message(f"Pixel smoothing: {f'{cfg.pixel_smooth_mode} k={cfg.pixel_smooth_k}, stride={cfg.pixel_smooth_stride}' if cfg.pixel_smooth_k > 1 else 'off'}", log_file)
 
     # Initialize LIBERO task suite
     benchmark_dict = benchmark.get_benchmark_dict()
