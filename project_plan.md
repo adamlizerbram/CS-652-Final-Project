@@ -4,7 +4,7 @@ Context file for continuing work in new chat sessions. Class project (~5 weeks, 
 
 This file is the plan: scope, steps, commands, implementation notes. Results and findings per step are in [findings.md](findings.md).
 
-**Scope (updated 2026-10-13):** StableVLA + VLA-Adapter **Pro** on LIBERO-Spatial and LIBERO-Long; impulse_noise (resampled per frame) and defocus_blur (fixed given the image) at severity 5. Cut for compute (see Compute budget and Step 4): severity 3, gaussian_noise and jpeg_compression, LIBERO-Plus zero-shot, TTF-VLA (Step 8), and variant (ii) (Step 9); all are future work. Variant (i) gate averaging was the planned core deliverable, but Step 5 showed the gate has almost no frame-to-frame flicker to remove, so the core question is now *where* temporal averaging must happen (before vs. after the encoder), with pixel-space smoothing (Step 7) as the main experiment.
+**Scope (updated 2026-10-13):** StableVLA + VLA-Adapter **Pro** on LIBERO-Spatial and LIBERO-Long; impulse_noise (resampled per frame) and defocus_blur (fixed given the image) at severity 5. Cut for compute (see Compute budget and Step 4): severity 3, gaussian_noise and jpeg_compression, LIBERO-Plus zero-shot, TTF-VLA runs (Step 8; compared from its published results instead), and variant (ii) (Step 9); all are future work. Variant (i) gate averaging was the planned core deliverable, but Step 5 showed the gate has almost no frame-to-frame flicker to remove, so the core question is now *where* temporal averaging must happen (before vs. after the encoder), with pixel-space smoothing (Step 7) as the main experiment.
 
 Items marked **[verify]** are inferred from papers, not from reading the code. Check them in the repo before relying on them. Items marked **[resolved]** were checked against the code.
 
@@ -24,7 +24,7 @@ Items marked **[verify]** are inferred from papers, not from reading the code. C
 | 5 | Gate instrumentation | 2 | Yes |
 | 6 | Variant (i): gate averaging | 3 | Yes, confirmatory test (predicted null) |
 | 7 | Where to average: pixel vs. feature vs. gate | 3 | Yes, core result |
-| 8 | TTF-VLA baseline | — | Cut (future work) |
+| 8 | TTF-VLA comparison (cited results, no runs) | 4 | Yes (write-up) |
 | 9 | Variant (ii): windowed Gram matrix | — | Cut (future work) |
 | 10 | Analysis | 4–5 | Yes |
 | 11 | Figures + write-up | 5 | Yes |
@@ -311,9 +311,9 @@ If variant (ii) is trained, add retrained frame stacking as its control.
 
 ---
 
-## Step 8 — TTF-VLA baseline (cut 2026-10-13, future work)
+## Step 8 — TTF-VLA comparison (cited results, no runs)
 
-**Cut for compute** (≈ 35 job-h plus porting). It is another averaging method and isn't needed to answer where to average. Notes kept for future work.
+**Decided 2026-10-20:** compare against TTF-VLA's published results and method in the write-up instead of running it (the port + runs were cut 2026-10-13, ≈ 35 job-h). The comparison is in findings.md (TTF-VLA section). The notes below are kept for future work.
 
 TTF-VLA (code: `PKU-XLab/TTF-VLA`) is training-free and built for OpenVLA. It never evaluated under controlled corruption, so running it under your corruption protocol is new measurement.
 

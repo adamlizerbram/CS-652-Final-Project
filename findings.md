@@ -151,3 +151,45 @@ Takeaways for the write-up:
 - The paper doesn't measure the gate. Our Step 5 measurements don't show it closing on noise. Caveat: openness is an average over all entries, so some entries could close while others open.
 - The paper's VLA-Adapter and StableVLA are separately trained, so its robustness gain could come from training (pathway dropout p_drop = 0.3 on Spatial, the gated branch's features) rather than from the gate adapting to each frame at inference. Step 6 points the same way; the fixed-gate test would settle it.
 - The temporal angle is new: the paper has no frame-to-frame analysis.
+
+---
+
+## Why temporal smoothing doesn't help (synthesis so far)
+
+Each averaging location fails for its own reason:
+
+| Location | Result | Why |
+|---|---|---|
+| IB gate (Step 6) | Null | The gate's corruption error is ≈ 90% a fixed shift (Step 5); averaging over time removes only the ≈ 10% that flickers, and cutting flicker 8× changes nothing. |
+| Projector features (Step 7) | Collapse (5.5%) | Averaging every token over 32 env steps hands the policy a lagged scene; stale features are fatal. |
+| Pixels, 8 steps apart (Step 7) | Collapse (0.5%) | Same staleness, applied to the input. |
+| Pixels, mean, 1 step apart (Step 7) | k = 2 null, k = 4 −11 | Shrinks the gate shift (E0 −12 / −25%) but a mean is the wrong filter for impulse noise: it spreads sparse speckle into dense low-contrast noise. Pending: median (pix-med3), motion check (pix-k4 clean). |
+| Any location, fixed corruption | Expected null | A corruption that is identical every frame can't be averaged away. Pending: pix-k2 defocus. |
+
+Open: whether any temporal filter helps on Long. That runs only if a Spatial config wins (pix-med3 is the remaining candidate).
+
+---
+
+## TTF-VLA comparison (cited, not run)
+
+Source: arXiv 2508.19257 (AAAI 2026), read 2026-10-20 through a summarizing fetch; spot-check numbers against the PDF before citing.
+
+**Method.** TTF-VLA is training-free and fuses at the vision-token level, between the vision encoder and the LLM. For each 14 × 14 patch it keeps the current token if the patch changed (mean absolute grayscale difference from the previous frame > 0.03) or is among the top-70 patches by the previous step's text-to-vision attention. Otherwise it reuses the previous frame's token. Every K = 3 steps a keyframe recomputes all tokens. Fusion is hard (keep or reuse), not a weighted average.
+
+**Results (OpenVLA-7B, clean LIBERO, 200 episodes per suite, unpaired):**
+
+| Model | Spatial | Object | Goal | Long |
+|---|---|---|---|---|
+| OpenVLA | 82.0 | 66.5 | 77.0 | 48.0 |
+| + TTF | 84.5 | 72.5 | 79.0 | 53.5 |
+| VLA-Cache | 84.0 | 69.0 | 77.0 | 55.0 |
+| + TTF | 84.0 | 73.0 | 81.0 | 58.0 |
+
+Ablations: pixel mask only 70.4 average (Spatial 80.5, below baseline), attention mask only 71.3, both 72.4. Keyframe interval: best at K = 3, stable to ≈ 15, degrading from ≈ 20 ("error accumulation"). No controlled corruption evaluation.
+
+**Compare and contrast:**
+- **Same lesson on staleness.** TTF's reuse of old tokens degrades as the keyframe interval grows, matching our feature-EMA collapse. TTF avoids it by reusing only patches that haven't changed and refreshing everything every 3 steps; our feature EMA mixed every token, moving or not, over 32 env steps.
+- **Different target.** TTF improves clean performance on a weaker base model (OpenVLA Long 48%), where reusing tokens for the static background stabilizes the input. We target corruption on a strong one (StableVLA clean Spatial 98%, Long 93.4%), where clean headroom is small.
+- **TTF's mask can't act under our corruptions.** On a static scene, two independent impulse s5 frames differ by a median of 0.19 per patch (impulse s3: 0.08; gaussian s5: 0.24), so 100% of patches exceed the 0.03 threshold, every token is recomputed, and TTF reduces to the baseline. Under defocus blur, patches don't change (0.000), so TTF reuses normally, but the reused token is just as blurred. Neither kind of corruption is removed. (Synthetic check with the real imagecorruptions functions on a smooth texture; assumes the threshold is on a [0, 1] grayscale.)
+- **Long-horizon gain.** TTF's largest gain is on Long (+5.5 for OpenVLA, +3.0 for VLA-Cache), which fits the idea that temporal context matters more over long horizons. These are unpaired at n = 200, so +5.5 is ≈ 1.1 SE of the difference.
+- **Takeaway for the write-up:** temporal reuse can help when it is selective (only static, unattended patches) and frequently refreshed. It doesn't address per-frame corruption: resampled noise defeats change detection, and fixed corruption is the same in every frame.
