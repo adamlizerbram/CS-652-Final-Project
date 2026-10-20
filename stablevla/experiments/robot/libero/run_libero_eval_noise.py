@@ -48,7 +48,7 @@ from experiments.robot.robot_utils import (
     normalize_gripper_action,
     set_seed_everywhere,
 )
-from prismatic.util.temporal_gate import GateRecorder, attach_gate_hook, chain_gate_hooks
+from prismatic.util.temporal_gate import FixedGate, GateRecorder, attach_gate_hook, chain_gate_hooks
 from prismatic.util.temporal_smoothing import FrameWindow, TemporalEMA
 from prismatic.vla.constants import NUM_ACTIONS_CHUNK
 
@@ -131,6 +131,7 @@ class GenerateConfig:
     gate_stats: bool = True                          # Log IB gate openness/variation per call (no-op without an IB gate)
     gate_save_full_episodes: int = 2                 # Also save full per-call gates for the first N episodes
     gate_ema_k: int = 0                              # EMA span k (model calls) on the IB gate; 0 or 1 = off
+    gate_fixed: str = ""                             # .npz from scripts/mean_gate.py; replaces the IB gate at every call
     feature_ema_k: int = 0                           # EMA span k (model calls) on the projector output; 0 or 1 = off
     pixel_smooth_k: int = 0                          # Mean of the last k corrupted frames per camera; 0 or 1 = off
     pixel_smooth_stride: int = 1                     # Env steps between averaged frames (8 = frames at model calls)
@@ -556,16 +557,18 @@ def eval_libero(cfg: GenerateConfig) -> float:
     # Setup logging
     log_file, local_log_filepath, run_id = setup_logging(cfg)
 
-    # EMA runs before the recorder, so gate stats describe the gate the model actually uses.
+    # Fixed gate and EMA run before the recorder, so gate stats describe the gate the model actually uses.
+    gate_fixed = FixedGate(cfg.gate_fixed) if cfg.gate_fixed else None
     gate_ema = TemporalEMA(cfg.gate_ema_k) if cfg.gate_ema_k > 1 else None
     gate_recorder = GateRecorder(os.path.join(cfg.local_log_dir, "gates"), cfg.gate_save_full_episodes) if cfg.gate_stats else None
-    hooks = [h for h in (gate_ema, gate_recorder) if h is not None]
+    hooks = [h for h in (gate_fixed, gate_ema, gate_recorder) if h is not None]
     if hooks and not attach_gate_hook(model, chain_gate_hooks(*hooks)):
-        if gate_ema is not None:
-            raise ValueError("--gate_ema_k needs a model with an IB gate (StableVLA)")
+        if gate_fixed is not None or gate_ema is not None:
+            raise ValueError("--gate_fixed and --gate_ema_k need a model with an IB gate (StableVLA)")
         gate_recorder = None
     if cfg.gate_stats:
         log_message(f"Gate stats: {'on' if gate_recorder else 'off (model has no IB gate)'}", log_file)
+    log_message(f"Fixed gate: {cfg.gate_fixed or 'off'}", log_file)
     log_message(f"Gate EMA: {f'k={cfg.gate_ema_k}, alpha={gate_ema.alpha:.3f}' if gate_ema else 'off'}", log_file)
     feature_ema = TemporalEMA(cfg.feature_ema_k) if cfg.feature_ema_k > 1 else None
     if feature_ema is not None:

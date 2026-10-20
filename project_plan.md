@@ -286,7 +286,15 @@ python scripts/compare_runs.py stablevla_spatial_impulse_noise-s5_n20 stablevla_
 
 Feature EMA gets no clean run (it didn't help). Stage 2 (Long) runs only if a Round B config beats the baseline; median k = 5 is the follow-up if pix-med3 helps and pix-k4 clean shows no motion cost.
 
-**Candidate (not scheduled): fixed-gate ablation.** Question: does StableVLA's robustness need a gate that adapts to each input, or would a fixed channel weighting work as well? The paper never tests this (findings.md, paper section). Design: replace σ(G) at every call with its mean over the clean Spatial run (`stablevla_spatial_clean_n20` full gates, 200 episodes; one H × d × d tensor), via the existing `gate_hook`. Footprint: a small script to average the saved `.npz` gates, a `--gate_fixed PATH` flag, and a constant hook (≈ 20 lines). Runs: impulse_noise-s5 first (≈ 3.3 job-h); clean only if impulse holds (≈ 2.7 job-h). Reading: impulse SR ≈ 80 → input-dependence isn't the source of robustness (training and weights are); a large drop → the gate's per-input selection matters even though its corrupted error is mostly a shift.
+**Candidate (not scheduled): fixed-gate ablation.** Question: does StableVLA's robustness need a gate that adapts to each input, or would a fixed channel weighting work as well? The paper never tests this (findings.md, paper section). Design: replace σ(G) at every call with its mean over the clean Spatial run (`stablevla_spatial_clean_n20` full gates, 200 episodes; one H × d × d tensor), via the existing `gate_hook`. Implemented 2026-10-20, not yet run: `scripts/mean_gate.py JOB` writes `results/fixed_gates/JOB.npz`; `--gate_fixed PATH` installs `FixedGate` (`temporal_gate.py`) before the recorder. The eval runs from `stablevla/`, so pass an absolute path:
+
+```bash
+python scripts/mean_gate.py stablevla_spatial_clean_n20
+python scripts/run_evals.py --models stablevla --suites spatial --conditions impulse_noise-s5 \
+  --variant gate-fixed "--gate_fixed $PWD/results/fixed_gates/stablevla_spatial_clean_n20.npz" --max-jobs 1
+```
+
+Runs: impulse_noise-s5 first (≈ 3.3 job-h); clean only if impulse holds (≈ 2.7 job-h). Reading: impulse SR ≈ 80 → input-dependence isn't the source of robustness (training and weights are); a large drop → the gate's per-input selection matters even though its corrupted error is mostly a shift.
 
 ```bash
 # Runner A: slices 0-1. Runner B: slice 2, started after A's first checkpoint load.
@@ -400,6 +408,8 @@ At g = 0 the model is exactly StableVLA, so you can warm-start from released wei
 ---
 
 ## Step 11 — Figures and write-up (week 5)
+
+`scripts/make_figures.py` writes `figures/success_rates.png`, `paired_outcomes.png`, `success_by_step.png`, and `gate_error_split.png` (from `results/gate_premise_results.txt`) anywhere; `gate_flicker.png` (per-call V) only on VERNE, where `logs/eval` lives. Rerun it after each round; new tags need an entry in its `CONFIGS`.
 
 Key figures:
 1. Success rate per suite, clean and corrupted, all methods (grouped bars with CIs).

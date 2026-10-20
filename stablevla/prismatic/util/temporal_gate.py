@@ -29,6 +29,19 @@ def chain_gate_hooks(*hooks):
     return chained
 
 
+class FixedGate:
+    """Replaces sigmoid(G) at every call with a constant (H, D, D) gate from scripts/mean_gate.py."""
+
+    def __init__(self, path: str | Path):
+        self.gate = torch.from_numpy(np.load(path)["gate"])
+
+    @torch.no_grad()
+    def __call__(self, gate: torch.Tensor) -> torch.Tensor:
+        if self.gate.device != gate.device or self.gate.dtype != gate.dtype:
+            self.gate = self.gate.to(gate.device, gate.dtype)
+        return self.gate.expand_as(gate)
+
+
 class GateRecorder:
     """Observes sigmoid(G) once per model call and summarizes each episode; returns the gate unchanged.
 
