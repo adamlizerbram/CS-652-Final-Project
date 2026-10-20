@@ -62,7 +62,7 @@ Fog is therefore stochastic (a new plasma fractal per call) and was replaced by 
 
 ## Step 4 — Baselines
 
-**Result (2026-10-18, s5, 20/task, n = 200):** StableVLA Spatial clean 98.0, impulse_noise 80.5 ± 2.8 (paper s5 82.0), defocus_blur 68.0 ± 3.3; Long impulse_noise 33.0 ± 3.3 (paper 45.3). VLA-Adapter Pro: Spatial impulse_noise 36.5 ± 3.4, Long 1.0 ± 0.7 (paper's VLA-Adapter 26.2, version unstated). Paired on Spatial impulse_noise, StableVLA beats VLA-Adapter Pro 100 vs. 12 discordant episodes (p ≈ 2e-18).
+**Result (2026-10-18, s5, 20/task, n = 200):** StableVLA Spatial clean 98.0, impulse_noise 80.5 ± 2.8 (paper 80.8), defocus_blur 68.0 ± 3.3 (paper 65.0); Long impulse_noise 33.0 ± 3.3 (paper 30.2). VLA-Adapter Pro: Spatial impulse_noise 36.5 ± 3.4 (paper 38.0), Long 1.0 ± 0.7 (paper 2.6). Paper numbers are its per-corruption appendix tables (500 episodes); four are within 1 SE of ours, VLA-Adapter Pro Long within 2 (1.6 SE of the difference). (An earlier version of this line compared against the paper's 82.0 / 45.3, which are averages over all 18–19 corruptions.) Paired on Spatial impulse_noise, StableVLA beats VLA-Adapter Pro 100 vs. 12 discordant episodes (p ≈ 2e-18).
 
 StableVLA Spatial clean n20 matches n50 episodes 0–19 on success and steps in 200/200 episodes, so clean runs are deterministic and reusable as paired baselines.
 
@@ -128,3 +128,26 @@ What this shows:
 - pix-k4-s8's E0 doesn't drop, likely because its first-call window pairs the call frame with settle step 2, when objects are still moving.
 
 **Long (stage 2):** no Spatial config beats the baseline, so the Long runs are on hold pending Round B.
+
+**Prediction for pix-med3:** the paper's Spatial impulse_noise results are 94.6 / 93.2 / 80.8 at s3 / s4 / s5 (amount 0.09 / 0.17 / 0.27). Median k = 3 leaves ≈ 0.10, so if the leftover noise acts like ordinary impulse noise and 2 env steps of motion cost nothing, pix-med3 should reach ≈ 90–94. Two reasons it may fall short: consecutive outputs share 2 of 3 input frames (noise correlated over time), and moving edges defeat the median.
+
+---
+
+## StableVLA paper: claims vs. our measurements
+
+Source: arXiv 2605.18287 (HTML version, read 2026-10-20 through a summarizing fetch; spot-check numbers against Appendix D of the PDF before citing).
+
+| Topic | Paper | Ours |
+|---|---|---|
+| Training on corruption | None; only mild crop + color-jitter augmentation (Sec. 4.1.1) | — |
+| How the gate gives robustness | Noise channels have low covariance with semantic clusters, so their gate values go "near zero" (App. A); asserted, not measured | Openness changes +0.1% under corruption, and ≈ 90% of the gate error is a fixed shift (Step 5). The gate doesn't close on noise in aggregate; corruption changes which channels pass. |
+| Gate behavior over time | Not discussed | Cutting flicker 8× (gate EMA) changes nothing (Step 6) |
+| Where it helps | Most on noise (Object impulse s5: 62.8 vs. 0.0); least on blur (Gaussian blur s5: Object 2.4, Long 2.8; motion blur Long 1.0); JPEG barely hurts either model | Defocus moves the gate as much as noise (E0 2.6e-2 vs. 2.3e-2) and leaves 68% success vs. 80.5% (Steps 4–5) |
+| Ablations (corrupted LIBERO avg) | Full method 79.1, gated branch only 76.0, softmax gate 62.8 | — |
+| Not ablated | λ, p_drop, τ, head count, a fixed (input-independent) gate | Fixed-gate test is a plan candidate (Step 7) |
+| Per-corruption s5 baselines | Spatial impulse 80.8, defocus 65.0; Long impulse 30.2; VLA-Adapter Pro 38.0 / 2.6 | 80.5, 68.0; 33.0; 36.5 / 1.0 (Step 4) |
+
+Takeaways for the write-up:
+- The paper doesn't measure the gate. Our Step 5 measurements don't show it closing on noise. Caveat: openness is an average over all entries, so some entries could close while others open.
+- The paper's VLA-Adapter and StableVLA are separately trained, so its robustness gain could come from training (pathway dropout p_drop = 0.3 on Spatial, the gated branch's features) rather than from the gate adapting to each frame at inference. Step 6 points the same way; the fixed-gate test would settle it.
+- The temporal angle is new: the paper has no frame-to-frame analysis.

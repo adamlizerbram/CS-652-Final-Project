@@ -94,8 +94,9 @@ If the released checkpoint reproduces, you don't need to retrain VLA-Adapter.
 **Goal:** match published numbers on LIBERO-Spatial.
 
 Targets (from the paper):
-- Spatial clean ~96.2; severity 3 / 4 / 5 ~94.3 / 92.1 / 82.0
-- Long clean 93.6 (VLA-Adapter 94.4); Long severity 5: 45.3 (VLA-Adapter 26.2)
+- Spatial clean ~96.2; severity 3 / 4 / 5 ~94.3 / 92.1 / 82.0 (averages over all corruptions)
+- Long clean 93.6 (VLA-Adapter 94.4); Long severity 5: 45.3 (VLA-Adapter 26.2), also averaged
+- Per-corruption s5 (appendix): impulse_noise Spatial 80.8 / Long 30.2 (VLA-Adapter Pro 38.0 / 2.6), defocus_blur Spatial 65.0
 
 Published fine-tuning config, needed if you retrain: LoRA rank 64, LR 2e-4, batch 64–128 depending on suite, λ = 0.3, stochastic pathway dropout p_drop 0.0–0.4 per suite (≈0 on Long).
 
@@ -284,6 +285,8 @@ python scripts/compare_runs.py stablevla_spatial_impulse_noise-s5_n20 stablevla_
 - `pix-med3` impulse_noise-s5 (`--pixel_smooth_k 3 --pixel_smooth_mode median`): tests whether the right filter for impulse noise helps where the mean didn't.
 
 Feature EMA gets no clean run (it didn't help). Stage 2 (Long) runs only if a Round B config beats the baseline; median k = 5 is the follow-up if pix-med3 helps and pix-k4 clean shows no motion cost.
+
+**Candidate (not scheduled): fixed-gate ablation.** Question: does StableVLA's robustness need a gate that adapts to each input, or would a fixed channel weighting work as well? The paper never tests this (findings.md, paper section). Design: replace σ(G) at every call with its mean over the clean Spatial run (`stablevla_spatial_clean_n20` full gates, 200 episodes; one H × d × d tensor), via the existing `gate_hook`. Footprint: a small script to average the saved `.npz` gates, a `--gate_fixed PATH` flag, and a constant hook (≈ 20 lines). Runs: impulse_noise-s5 first (≈ 3.3 job-h); clean only if impulse holds (≈ 2.7 job-h). Reading: impulse SR ≈ 80 → input-dependence isn't the source of robustness (training and weights are); a large drop → the gate's per-input selection matters even though its corrupted error is mostly a shift.
 
 ```bash
 # Runner A: slices 0-1. Runner B: slice 2, started after A's first checkpoint load.
