@@ -32,6 +32,7 @@ CONFIGS = {
     "pix-k2": ("pixel mean k=2", "#2a78d6"),
     "pix-k4": ("pixel mean k=4", "#eb6834"),
     "pix-med3": ("pixel median k=3", "#1baf7a"),
+    "pix-smed3": ("spatial median 3x3", "#8a5a44"),
 }
 PANELS = [("spatial", "clean"), ("spatial", "impulse_noise-s5"), ("spatial", "defocus_blur-s5"),
           ("long", "clean"), ("long", "impulse_noise-s5")]

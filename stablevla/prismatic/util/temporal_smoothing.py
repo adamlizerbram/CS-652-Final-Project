@@ -4,6 +4,7 @@ from collections import defaultdict, deque
 
 import numpy as np
 import torch
+from scipy.ndimage import median_filter
 
 
 class TemporalEMA:
@@ -38,3 +39,13 @@ class FrameWindow:
         buf.append(img)
         picked = list(buf)[::-self.stride]
         return np.rint(self.reduce(picked, axis=0)).astype(np.uint8)
+
+
+class SpatialMedian:
+    """Per-frame k x k median per channel: the no-lag control for FrameWindow's temporal median."""
+
+    def __init__(self, k: int):
+        self.size = (k, k, 1)
+
+    def __call__(self, camera: str, img: np.ndarray) -> np.ndarray:
+        return median_filter(img, size=self.size)

@@ -49,7 +49,7 @@ from experiments.robot.robot_utils import (
     set_seed_everywhere,
 )
 from prismatic.util.temporal_gate import FixedGate, GateRecorder, attach_gate_hook, chain_gate_hooks
-from prismatic.util.temporal_smoothing import FrameWindow, TemporalEMA
+from prismatic.util.temporal_smoothing import FrameWindow, SpatialMedian, TemporalEMA
 from prismatic.vla.constants import NUM_ACTIONS_CHUNK
 
 
@@ -136,6 +136,7 @@ class GenerateConfig:
     pixel_smooth_k: int = 0                          # Mean of the last k corrupted frames per camera; 0 or 1 = off
     pixel_smooth_stride: int = 1                     # Env steps between averaged frames (8 = frames at model calls)
     pixel_smooth_mode: str = "mean"                  # "mean" or "median" over the window
+    pixel_spatial_median: int = 0                    # Per-frame k x k median per channel (no temporal window); 0 or 1 = off
 
 
     # fmt: on
@@ -156,6 +157,7 @@ def validate_config(cfg: GenerateConfig) -> None:
 
     # Validate task suite
     assert cfg.task_suite_name in [suite.value for suite in TaskSuite], f"Invalid task suite: {cfg.task_suite_name}"
+    assert not (cfg.pixel_smooth_k > 1 and cfg.pixel_spatial_median > 1), "Use --pixel_smooth_k or --pixel_spatial_median, not both"
 
 
 
@@ -347,7 +349,9 @@ def run_episode(
     replay_images = []
     max_steps = TASK_MAX_STEPS[cfg.task_suite_name]
     frame_window = (
-        FrameWindow(cfg.pixel_smooth_k, cfg.pixel_smooth_stride, cfg.pixel_smooth_mode) if cfg.pixel_smooth_k > 1 else None
+        FrameWindow(cfg.pixel_smooth_k, cfg.pixel_smooth_stride, cfg.pixel_smooth_mode) if cfg.pixel_smooth_k > 1
+        else SpatialMedian(cfg.pixel_spatial_median) if cfg.pixel_spatial_median > 1
+        else None
     )
 
     # Run episode
@@ -575,6 +579,7 @@ def eval_libero(cfg: GenerateConfig) -> float:
         model.projector.register_forward_hook(lambda module, inputs, output: feature_ema(output))
     log_message(f"Feature EMA: {f'k={cfg.feature_ema_k}, alpha={feature_ema.alpha:.3f}' if feature_ema else 'off'}", log_file)
     log_message(f"Pixel smoothing: {f'{cfg.pixel_smooth_mode} k={cfg.pixel_smooth_k}, stride={cfg.pixel_smooth_stride}' if cfg.pixel_smooth_k > 1 else 'off'}", log_file)
+    log_message(f"Pixel spatial median: {f'{cfg.pixel_spatial_median}x{cfg.pixel_spatial_median}' if cfg.pixel_spatial_median > 1 else 'off'}", log_file)
 
     # Initialize LIBERO task suite
     benchmark_dict = benchmark.get_benchmark_dict()

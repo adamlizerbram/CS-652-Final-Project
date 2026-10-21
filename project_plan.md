@@ -273,6 +273,7 @@ python scripts/compare_runs.py stablevla_spatial_impulse_noise-s5_n20 stablevla_
 **Implemented (2026-10-18)** in `stablevla/prismatic/util/temporal_smoothing.py`, flags in `run_libero_eval_noise.py`:
 - `--pixel_smooth_k K --pixel_smooth_stride S`: `FrameWindow`, per-camera mean of the last K corrupted 256×256 frames taken S env steps apart, before resizing. Built per episode in `run_episode` and filled during the 10 settle steps, so the first call is already smoothed and `gate_premise.py`'s E0 measures how much pixel averaging shrinks the shift. S = 1 (main) blurs only K−1 steps of motion; S = 8 uses the frames at model calls, the same timing as gate/feature EMA, and is run once as a motion-blur ablation.
 - `--pixel_smooth_mode median` (added 2026-10-20): per-pixel median over the same window instead of the mean, for impulse noise (see findings.md Step 7).
+- `--pixel_spatial_median K` (added 2026-10-20): `SpatialMedian`, a per-frame K × K median per channel with no temporal window; the no-lag control for the temporal median. Exclusive with `--pixel_smooth_k`.
 - `--feature_ema_k K`: `TemporalEMA` on `model.projector`'s output (512 tokens, before proprio is appended) via a forward hook, reset per episode.
 - `gate_premise.py` pairs tagged runs that have no clean job of their own with the untagged clean baseline (the true clean gate). Once a tag has its own clean job (Round B: pix-k2, pix-k4), its E0 is measured against that smoothed clean gate instead, as for gema-k4.
 
@@ -284,17 +285,23 @@ python scripts/compare_runs.py stablevla_spatial_impulse_noise-s5_n20 stablevla_
 - `pix-k2` defocus_blur-s5: the resampled-vs-fixed test.
 - `pix-med3` impulse_noise-s5 (`--pixel_smooth_k 3 --pixel_smooth_mode median`): tests whether the right filter for impulse noise helps where the mean didn't.
 
-Feature EMA gets no clean run (it didn't help). Stage 2 (Long) runs only if a Round B config beats the baseline; median k = 5 is the follow-up if pix-med3 helps and pix-k4 clean shows no motion cost.
+Feature EMA gets no clean run (it didn't help). **Result (2026-10-20):** pix-med3 +6 (p = 0.088), pix-k4 clean −7.5 (motion lag), pix-k2 clean and defocus null (findings.md Step 7). Median k = 5 dropped (more lag than pix-k4). Long on hold until Round C.
 
-**Candidate (not scheduled): fixed-gate ablation.** Question: does StableVLA's robustness need a gate that adapts to each input, or would a fixed channel weighting work as well? The paper never tests this (findings.md, paper section). Design: replace σ(G) at every call with its mean over the clean Spatial run (`stablevla_spatial_clean_n20` full gates, 200 episodes; one H × d × d tensor), via the existing `gate_hook`. Implemented 2026-10-20, not yet run: `scripts/mean_gate.py JOB` writes `results/fixed_gates/JOB.npz`; `--gate_fixed PATH` installs `FixedGate` (`temporal_gate.py`) before the recorder. The eval runs from `stablevla/`, so pass an absolute path:
+**Round C** (decided 2026-10-20; 5 jobs ≈ 15 job-h, ≈ 6 h wall):
+- `gate-fixed` impulse_noise-s5 + clean: does StableVLA's robustness need a gate that adapts to each input? The paper never tests this (findings.md, paper section). σ(G) is replaced at every call by its mean over the clean Spatial run (`results/fixed_gates/stablevla_spatial_clean_n20.npz`, from `scripts/mean_gate.py`; `--gate_fixed` installs `FixedGate` before the recorder). The fixed gate is identical under clean and corrupted input, so it also removes 100% of the gate's corruption error: the ceiling for any gate-side temporal method. Clean runs alongside impulse because a drop on impulse is only readable next to clean: impulse ≈ 80 → robustness comes from training and weights, not per-input gating; impulse drops but clean holds → per-input selection matters; both drop → a constant gate breaks the model. Its gate stats are trivial (V = 0); ignore its E0.
+- `pix-med3` clean: pix-med3's motion cost; with Round B's impulse run it splits the +6 into denoising gain and lag cost.
+- `pix-smed3` impulse_noise-s5 + clean (`--pixel_spatial_median 3`): no-lag denoising control. Matches or beats pix-med3 → the gain is denoising, not temporal. Its clean run measures the cost of blurring fine detail, the counterpart of pix-med3's lag cost.
+
+One runner: variants × conditions, and pix-med3 impulse is skipped because its results exist. Full gates only for the pixel variants (the fixed gate is constant). The eval runs from `stablevla/`, so `--gate_fixed` takes an absolute path:
 
 ```bash
-python scripts/mean_gate.py stablevla_spatial_clean_n20
-python scripts/run_evals.py --models stablevla --suites spatial --conditions impulse_noise-s5 \
-  --variant gate-fixed "--gate_fixed $PWD/results/fixed_gates/stablevla_spatial_clean_n20.npz" --max-jobs 1
+python scripts/run_evals.py --models stablevla --suites spatial --conditions impulse_noise-s5 clean --max-jobs 3 \
+  --variant gate-fixed "--gate_fixed $PWD/results/fixed_gates/stablevla_spatial_clean_n20.npz" \
+  --variant pix-smed3 "--pixel_spatial_median 3 --gate_save_full_episodes 200" \
+  --variant pix-med3 "--pixel_smooth_k 3 --pixel_smooth_mode median --gate_save_full_episodes 200"
 ```
 
-Runs: impulse_noise-s5 first (≈ 3.3 job-h); clean only if impulse holds (≈ 2.7 job-h). Reading: impulse SR ≈ 80 → input-dependence isn't the source of robustness (training and weights are); a large drop → the gate's per-input selection matters even though its corrupted error is mostly a shift.
+Round B commands, for reference:
 
 ```bash
 # Runner A: slices 0-1. Runner B: slice 2, started after A's first checkpoint load.

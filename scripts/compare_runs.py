@@ -40,6 +40,10 @@ def compare(base_name: str, variant_name: str) -> None:
     print(f"\n== {variant_name}  vs  {base_name}  ({n} paired episodes)")
     print(f"   success  base {sum(b) / n:.1%}  variant {sum(v) / n:.1%}  diff {(sum(v) - sum(b)) / n:+.1%}")
     print(f"   McNemar  base-only {base_only}, variant-only {variant_only}, exact p = {p:.3g}")
+    # Episodes both solve: extra steps measure how much the variant slows the policy (e.g. lag from a frame window).
+    both = [int(variant[k]["steps"]) - int(base[k]["steps"]) for i, k in enumerate(keys) if b[i] and v[i]]
+    if both:
+        print(f"   steps    both succeed {len(both)}, variant - base mean {statistics.mean(both):+.1f}, median {statistics.median(both):+.1f}")
     print(gate_line("base", [base[k] for k in keys]))
     print(gate_line("variant", [variant[k] for k in keys]))
     tasks = sorted({t for t, _ in keys})
