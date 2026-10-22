@@ -25,14 +25,14 @@ BASELINE, CLEAN = "#52514e", "#898781"
 # Fixed order and color per config, so a config looks the same in every figure (palette validated in this order).
 CONFIGS = {
     "": ("baseline", BASELINE),
-    "gema-k4": ("gate EMA k=4", "#008300"),
-    "gate-fixed": ("fixed gate", "#6250d6"),
-    "fema-k4": ("feature EMA k=4", "#e87ba4"),
-    "pix-k4-s8": ("pixel mean k=4, stride 8", "#eda100"),
-    "pix-k2": ("pixel mean k=2", "#2a78d6"),
-    "pix-k4": ("pixel mean k=4", "#eb6834"),
-    "pix-med3": ("pixel median k=3", "#1baf7a"),
-    "pix-smed3": ("spatial median 3x3", "#8a5a44"),
+    "gema-k4": ("gate: EMA k=4", "#008300"),
+    "gate-fixed": ("gate: fixed", "#6250d6"),
+    "fema-k4": ("feature: EMA k=4", "#e87ba4"),
+    "pix-k4-s8": ("pixel: temporal mean k=4, stride 8", "#eda100"),
+    "pix-k2": ("pixel: temporal mean k=2", "#2a78d6"),
+    "pix-k4": ("pixel: temporal mean k=4", "#eb6834"),
+    "pix-med3": ("pixel: temporal median k=3", "#1baf7a"),
+    "pix-smed3": ("pixel: spatial median 3×3", "#8a5a44"),
 }
 PANELS = [("spatial", "clean"), ("spatial", "impulse_noise-s5"), ("spatial", "defocus_blur-s5"),
           ("long", "clean"), ("long", "impulse_noise-s5")]
