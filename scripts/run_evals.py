@@ -59,6 +59,7 @@ class Job:
 
     def command(self, passthrough: list[str]) -> list[str]:
         corruption, severity = ("impulse_noise", 0) if self.condition == "clean" else self.condition.rsplit("-s", 1)
+        videos = [] if "--save_rollout_videos" in (*self.flags, *passthrough) else ["--save_rollout_videos", "False"]
         return [
             sys.executable, EVAL_SCRIPT,
             "--pretrained_checkpoint", str(MODELS[self.model][self.suite]),
@@ -70,7 +71,7 @@ class Job:
             "--num_images_in_input", "2",
             "--use_film", "False",
             "--use_pro_version", "True",
-            "--save_rollout_videos", "False",
+            *videos,
             "--local_log_dir", str(self.log_dir),
             "--run_id_note", self.name,
             *self.flags,
@@ -96,10 +97,14 @@ def parse_episodes(job: Job) -> list[dict]:
 
 def finish(job: Job, returncode: int, minutes: float) -> bool:
     rows = parse_episodes(job)
-    expected = TASKS_PER_SUITE * job.trials
+    subset = "--episodes" in job.flags
+    expected = len(job.flags[job.flags.index("--episodes") + 1].split(",")) if subset else TASKS_PER_SUITE * job.trials
     if returncode != 0 or len(rows) != expected:
         print(f"FAILED {job.name}: exit {returncode}, {len(rows)}/{expected} episodes; see {job.log_dir}/stdout.log")
         return False
+    if subset:  # reruns of episodes already in a full CSV; keep them out of results/eval
+        print(f"done   {job.name}: {len(rows)} episodes rerun, {minutes:.0f} min")
+        return True
     job.result_csv.parent.mkdir(parents=True, exist_ok=True)
     with open(job.result_csv, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))

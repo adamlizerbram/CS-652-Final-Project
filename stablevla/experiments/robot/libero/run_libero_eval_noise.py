@@ -137,6 +137,7 @@ class GenerateConfig:
     pixel_smooth_stride: int = 1                     # Env steps between averaged frames (8 = frames at model calls)
     pixel_smooth_mode: str = "mean"                  # "mean" or "median" over the window
     pixel_spatial_median: int = 0                    # Per-frame k x k median per channel (no temporal window); 0 or 1 = off
+    episodes: str = ""                               # Only these "task:episode" pairs, e.g. "5:1,9:2" (video reruns)
 
 
     # fmt: on
@@ -247,6 +248,14 @@ def log_message(message: str, log_file=None):
         log_file.write(message + "\n")
         log_file.flush()
 
+
+
+def wanted_episodes(cfg: GenerateConfig) -> dict[int, set[int]]:
+    wanted: dict[int, set[int]] = {}
+    for pair in filter(None, cfg.episodes.split(",")):
+        t, e = map(int, pair.split(":"))
+        wanted.setdefault(t, set()).add(e)
+    return wanted
 
 
 def load_initial_states(cfg: GenerateConfig, task_suite, task_id: int, log_file=None):
@@ -449,7 +458,10 @@ def run_task(
 
     # Start episodes
     task_episodes, task_successes = 0, 0
+    wanted = wanted_episodes(cfg)
     for episode_idx in tqdm.tqdm(range(cfg.num_trials_per_task)):
+        if wanted and episode_idx not in wanted.get(task_id, ()):
+            continue
         log_message(f"\nTask: {task_description}", log_file)
 
         # Handle initial state
@@ -502,7 +514,8 @@ def run_task(
         # Save replay video
         if cfg.save_rollout_videos:
             save_rollout_video(
-                replay_images, total_episodes, success=success, task_description=task_description, log_file=log_file, save_version=save_version
+                replay_images, f"{cfg.run_id_note or total_episodes}--t{task_id}e{episode_idx}", success=success,
+                task_description=task_description, log_file=log_file, save_version=save_version,
             )
 
         # Log results
@@ -590,7 +603,10 @@ def eval_libero(cfg: GenerateConfig) -> float:
 
     # Start evaluation
     total_episodes, total_successes = 0, 0
+    wanted = wanted_episodes(cfg)
     for task_id in tqdm.tqdm(range(num_tasks)):
+        if wanted and task_id not in wanted:
+            continue
         total_episodes, total_successes = run_task(
             cfg,
             task_suite,
