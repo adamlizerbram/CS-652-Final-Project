@@ -1,6 +1,10 @@
 model,suite,condition,trials,tag,n,successes,rate,se
+stablevla,long,clean,20,pix-med3,200,184,0.9200,0.0192
+stablevla,long,clean,20,pix-smed3,200,189,0.9450,0.0161
 stablevla,long,clean,50,,500,467,0.9340,0.0111
 stablevla,long,impulse_noise-s5,20,,200,66,0.3300,0.0332
+stablevla,long,impulse_noise-s5,20,pix-med3,200,113,0.5650,0.0351
+stablevla,long,impulse_noise-s5,20,pix-smed3,200,187,0.9350,0.0174
 stablevla,spatial,clean,1,gatecheck,10,10,1.0000,0.0000
 stablevla,spatial,clean,2,gate,20,20,1.0000,0.0000
 stablevla,spatial,clean,20,,200,196,0.9800,0.0099
@@ -13,7 +17,11 @@ stablevla,spatial,clean,20,pix-smed3,200,197,0.9850,0.0086
 stablevla,spatial,clean,50,,500,490,0.9800,0.0063
 stablevla,spatial,defocus_blur-s5,2,gate,20,14,0.7000,0.1025
 stablevla,spatial,defocus_blur-s5,20,,200,136,0.6800,0.0330
+stablevla,spatial,defocus_blur-s5,20,gate-fixed,200,139,0.6950,0.0326
+stablevla,spatial,defocus_blur-s5,20,gema-k4,200,132,0.6600,0.0335
 stablevla,spatial,defocus_blur-s5,20,pix-k2,200,135,0.6750,0.0331
+stablevla,spatial,defocus_blur-s5,20,pix-med3,200,134,0.6700,0.0332
+stablevla,spatial,defocus_blur-s5,20,pix-smed3,200,129,0.6450,0.0338
 stablevla,spatial,gaussian_noise-s5,2,gate,20,13,0.6500,0.1067
 stablevla,spatial,impulse_noise-s5,2,gate,20,16,0.8000,0.0894
 stablevla,spatial,impulse_noise-s5,20,,200,161,0.8050,0.0280
