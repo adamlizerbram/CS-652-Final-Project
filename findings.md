@@ -2,15 +2,17 @@
 
 Results per step of [project_plan.md](project_plan.md), which holds the plan, scope, commands, and implementation notes. All runs use StableVLA on LIBERO with 20 episodes per task (n = 200 per suite) unless noted. Per-episode CSVs are in `results/eval/`, paired tests in `results/*.txt`.
 
-## Summary (2026-10-20)
+## Summary (2026-10-27)
 
 1. Both released checkpoints reproduce on clean LIBERO (Steps 1–2), and StableVLA reproduces its corruption robustness on Spatial (Step 4).
 2. Under corruption, about 90% of the IB gate's error is a fixed shift, not frame-to-frame flicker (Step 5). This caps what gate averaging can remove at ≈ 5–9%.
 3. Gate EMA is a null, as predicted: it cuts gate flicker 8× and success doesn't move (Step 6).
-4. Averaging projector features or frames 8 env steps apart destroys the policy (5.5% and 0.5% success): stale features are fatal, stale gates aren't. Pixel mean at stride 1 shrinks the gate shift but doesn't help: k = 2 is a null, k = 4 loses 11 points, mostly from motion lag (it also loses 7.5 on clean) (Step 7).
-5. Fixed corruption can't be averaged: pixel mean k = 2 on defocus_blur leaves the gate error (E0 2.61e-2) and success (68.0 → 67.5) unchanged (Step 7, Round B).
-6. Temporal median k = 3 is the only config that gains: impulse 80.5 → 86.5 (p = 0.088, not significant), short of the predicted 90–94. Its motion lag sits between pixel mean k = 2 (free on clean) and k = 4 (−7.5 on clean), so lag likely offsets part of its denoising gain (Step 7, Round B).
-7. Pending (Round C): fixed gate (impulse + clean), median k = 3 clean (its motion cost), and a single-frame 3×3 spatial median (no-lag denoising control).
+4. **The input-adaptive gate isn't where StableVLA's robustness comes from.** Replacing σ(G) with its clean mean, a constant that removes 100% of the gate's corruption error, leaves success unchanged on clean (98.5), impulse_noise (78.5 vs. 80.5) and defocus_blur (69.5 vs. 68.0) (Step 7, Round C). Gate error is a symptom: a spatial median leaves half of it and reaches clean success.
+5. Averaging projector features or frames 8 env steps apart destroys the policy (5.5% and 0.5% success): stale features are fatal, stale gates aren't. Every pixel window costs motion lag on clean, growing with its span: 1 env step free, 2 steps −4.5, 3 steps −7.5 (Step 7).
+6. **Temporal filtering helps only as denoising.** Temporal median k = 3 gains +6.0 on Spatial impulse (n.s.) and +23.5 on Long (p = 9e-8); a single-frame 3×3 spatial median, with no lag, beats it by +12.0 and +37.0 and reaches clean success on both suites (Spatial 80.5 → 98.5, Long 33.0 → 93.5) at no clean cost (Step 7, Round C and Long).
+7. No temporal method has a horizon-specific benefit: temporal median recovers the same share of the impulse headroom on Long (39%) as on Spatial (34%) ([analysis.md](analysis.md)).
+8. Nothing tested helps fixed corruption: on defocus_blur, every pixel filter and gate-side config lands within −3.5 to +1.5 (all n.s.). Defocus is the remaining s5 gap (68.0 vs. 98.0 clean).
+9. Running (started 2026-10-27): Spatial gaussian_noise-s5 baseline and pix-smed3 (does the spatial median generalize past its textbook noise?), and VLA-Adapter Pro + pix-smed3 on Spatial impulse (does StableVLA's training still add robustness once the input is filtered?).
 
 ## Results table
 
@@ -22,6 +24,9 @@ Success rate (%), StableVLA unless noted, severity 5. Δ and p are paired agains
 | Spatial | clean | gema-k4 | 98.5 | +0.5 | 0 / 1 | 1.0 |
 | Spatial | clean | pix-k2 | 98.0 | 0.0 | 0 / 0 | 1.0 |
 | Spatial | clean | pix-k4 | 90.5 | −7.5 | 16 / 1 | 3e-4 |
+| Spatial | clean | gate-fixed | 98.5 | +0.5 | 1 / 2 | 1.0 |
+| Spatial | clean | pix-med3 | 93.5 | −4.5 | 9 / 0 | 0.004 |
+| Spatial | clean | pix-smed3 | 98.5 | +0.5 | 0 / 1 | 1.0 |
 | Spatial | impulse_noise | baseline | 80.5 | | | |
 | Spatial | impulse_noise | gema-k4 | 78.0 | −2.5 | 18 / 13 | 0.47 |
 | Spatial | impulse_noise | pix-k2 | 82.5 | +2.0 | 15 / 19 | 0.61 |
@@ -29,13 +34,26 @@ Success rate (%), StableVLA unless noted, severity 5. Δ and p are paired agains
 | Spatial | impulse_noise | pix-k4-s8 | 0.5 | −80.0 | 160 / 0 | 1e-48 |
 | Spatial | impulse_noise | fema-k4 | 5.5 | −75.0 | 150 / 0 | 1e-45 |
 | Spatial | impulse_noise | pix-med3 | 86.5 | +6.0 | 15 / 27 | 0.088 |
+| Spatial | impulse_noise | gate-fixed | 78.5 | −2.0 | 18 / 14 | 0.60 |
+| Spatial | impulse_noise | pix-smed3 | 98.5 | +18.0 | 2 / 38 | 1.5e-9 |
 | Spatial | impulse_noise | VLA-Adapter Pro | 36.5 | | | |
 | Spatial | defocus_blur | baseline | 68.0 | | | |
 | Spatial | defocus_blur | pix-k2 | 67.5 | −0.5 | 25 / 24 | 1.0 |
+| Spatial | defocus_blur | gema-k4 | 66.0 | −2.0 | 20 / 16 | 0.62 |
+| Spatial | defocus_blur | gate-fixed | 69.5 | +1.5 | 16 / 19 | 0.74 |
+| Spatial | defocus_blur | pix-med3 | 67.0 | −1.0 | 29 / 27 | 0.89 |
+| Spatial | defocus_blur | pix-smed3 | 64.5 | −3.5 | 20 / 13 | 0.30 |
+| Long | clean | baseline | 93.0 | | | |
+| Long | clean | pix-med3 | 92.0 | −1.0 | 9 / 7 | 0.80 |
+| Long | clean | pix-smed3 | 94.5 | +1.5 | 4 / 7 | 0.55 |
 | Long | impulse_noise | baseline | 33.0 | | | |
+| Long | impulse_noise | pix-med3 | 56.5 | +23.5 | 16 / 63 | 9e-8 |
+| Long | impulse_noise | pix-smed3 | 93.5 | +60.5 | 3 / 124 | 4e-33 |
 | Long | impulse_noise | VLA-Adapter Pro | 1.0 | | | |
 
-**Reading p:** McNemar's test looks only at discordant episodes, where exactly one of the two runs succeeds. With no real difference, each discordant episode is a coin flip between the two runs. p is the chance of a split at least as lopsided as the observed one under that coin flip. p = 0.61 (15 vs. 19) means such a split is common by chance. p = 0.006 (41 vs. 19) means it is rare. Across the table's 10 variant comparisons, a Bonferroni threshold of 0.05 / 10 = 0.005 passes the two collapses and pix-k4 clean; pix-k4 impulse (0.006) misses narrowly but is backed by pix-k4 clean's loss. pix-med3 (0.088) isn't significant even uncorrected.
+Long clean baseline: the n50 run's episodes 0–19 per task (deterministic, Step 4).
+
+**Reading p:** McNemar's test looks only at discordant episodes, where exactly one of the two runs succeeds. With no real difference, each discordant episode is a coin flip between the two runs. p is the chance of a split at least as lopsided as the observed one under that coin flip. p = 0.61 (15 vs. 19) means such a split is common by chance. p = 0.006 (41 vs. 19) means it is rare. The table's 23 variant comparisons plus smed3 vs. med3 on both suites make 25; a Bonferroni threshold of 0.05 / 25 = 0.002 passes the two collapses, pix-k4 clean, both pix-smed3 impulse gains, Long pix-med3, and both smed3-vs-med3 comparisons. pix-med3 clean (0.004) and pix-k4 impulse (0.006) miss it; see [analysis.md](analysis.md).
 
 ---
 
@@ -154,9 +172,54 @@ What this shows:
 - **Outcomes under corruption are fragile.** A near-null change (pix-k2 on defocus) flips 49 of 200 episodes, split evenly, vs. 0 of 200 on clean. Single tasks move by up to 9 of 20 episodes by chance (task 6: 6 → 15), so per-task effects aren't evidence.
 - Median k = 5 (the planned follow-up) is dropped: its window spans 4 env steps, more lag than pix-k4.
 
-**Round C (pending):** fixed gate on impulse_noise and clean (see the paper section); pix-med3 clean; and `pix-smed3`, a single-frame 3×3 spatial median on impulse_noise and clean, the no-lag denoising control. On a static synthetic frame with s5 impulse noise (skimage s&p, amount 0.27), the 3×3 spatial median leaves 0.8% of channel values off by > 2 levels vs. 10% for temporal median k = 3, but the frame is smooth, so this misses the spatial median's loss of fine detail. If pix-smed3 matches or beats pix-med3, the median's gain is denoising, not temporal.
+**Round C design:** fixed gate on impulse_noise and clean (see the paper section); pix-med3 clean; and `pix-smed3`, a single-frame 3×3 spatial median on impulse_noise and clean, the no-lag denoising control. On a static synthetic frame with s5 impulse noise (skimage s&p, amount 0.27), the 3×3 spatial median leaves 0.8% of channel values off by > 2 levels vs. 10% for temporal median k = 3, but the frame is smooth, so this misses the spatial median's loss of fine detail. If pix-smed3 matches or beats pix-med3, the median's gain is denoising, not temporal.
 
-**Long (stage 2):** on hold. pix-med3's gain isn't significant; decide after Round C.
+**Round C result (2026-10-22, Spatial, n = 200 paired):** output in `results/step7_roundC.txt`, E0 in `results/gate_premise_results.txt` (pixel configs vs. their own clean run).
+
+| Config | Condition | SR | Δ | Discordant | p | E0 | Lag |
+|---|---|---|---|---|---|---|---|
+| gate-fixed | clean | 98.5 | +0.5 | 1 / 2 | 1 | — | 0 |
+| gate-fixed | impulse_noise | 78.5 | −2.0 | 18 / 14 | 0.60 | 0 (by construction) | 0 |
+| pix-med3 | clean | 93.5 | −4.5 | 9 / 0 | 0.004 | — | +7 |
+| pix-smed3 | clean | 98.5 | +0.5 | 0 / 1 | 1 | — | +1 |
+| pix-smed3 | impulse_noise | 98.5 | +18.0 | 2 / 38 | 1.5e-9 | 1.20e-2 (−48%) | −2 |
+
+pix-smed3 vs. pix-med3 on impulse_noise: +12.0 (2 / 26, p = 3e-6).
+
+What this shows:
+- **Per-input gating does no robustness work.** The fixed gate is σ(G)'s mean over the clean run, so it is the same under clean and corrupted input and removes all of the gate's corruption error. Success doesn't move on clean or impulse (and defocus, below). StableVLA's robustness comes from its trained weights, not from a gate that adapts to each frame. Caveat: the fixed gate is still a learned, channel-specific mask, so this doesn't show the gated branch is useless, only that its input dependence is.
+- **The median's gain is denoising, not temporal.** The spatial median recovers clean success under impulse noise, costs nothing on clean, and beats the temporal median by 12 points. The temporal median pays lag (−4.5 on clean, lag +7) for weaker denoising.
+- **Gate error is a symptom.** smed3 leaves E0 at 1.20e-2 (0.9× a clean call-to-call change) and reaches clean success; the fixed gate cuts it to 0 and gains nothing. What matters is whether the features the gate passes are corrupted. pix-med3 and pix-k4 have equal E0 (1.75 vs. 1.71e-2) and 86.5 vs. 69.5 SR, so E0 also misses lag.
+- smed3 speeds corrupted episodes up (lag −2; baseline impulse episodes run +3 steps longer than clean), so noise slows the policy as well as failing it.
+
+**Defocus result (2026-10-23, Spatial, defocus_blur-s5, n = 200 paired vs. 68.0):** output in `results/step7_defocus.txt`.
+
+| Config | SR | Δ | Discordant | p | E0 | Lag |
+|---|---|---|---|---|---|---|
+| gema-k4 | 66.0 | −2.0 | 20 / 16 | 0.62 | — | 0 |
+| gate-fixed | 69.5 | +1.5 | 16 / 19 | 0.74 | 0 (by construction) | 0 |
+| pix-med3 | 67.0 | −1.0 | 29 / 27 | 0.89 | 2.63e-2 (+1%) | +6 |
+| pix-smed3 | 64.5 | −3.5 | 20 / 13 | 0.30 | 2.60e-2 (0%) | 0 |
+
+- **Fixed corruption is untouched by every location (prediction confirmed).** Neither filter changes E0, and no config moves success beyond chance. A median removes outliers, not blur, and a blur that is identical every frame has nothing for a temporal window to average.
+- The fixed gate is null here too, so per-input gating doesn't help on blur either.
+- Fragility again: pix-med3 flips 56 of 200 episodes for a net −1 (task 5: 7 → 0, task 6: 6 → 14).
+
+**Long result (2026-10-23, impulse_noise-s5 + clean, n = 200 paired):** output in `results/step7_long.txt`. Clean baseline is the n50 run's episodes 0–19 per task.
+
+| Config | Condition | SR | Δ | Discordant | p | Lag |
+|---|---|---|---|---|---|---|
+| pix-med3 | clean | 92.0 | −1.0 | 9 / 7 | 0.80 | +16 |
+| pix-smed3 | clean | 94.5 | +1.5 | 4 / 7 | 0.55 | +2 |
+| pix-med3 | impulse_noise | 56.5 | +23.5 | 16 / 63 | 9e-8 | +1 |
+| pix-smed3 | impulse_noise | 93.5 | +60.5 | 3 / 124 | 4e-33 | −18 |
+
+pix-smed3 vs. pix-med3 on impulse_noise: +37.0 (6 / 80, p = 1e-17).
+
+- **The spatial median closes the Long impulse gap** (93.5 vs. 93.0 clean). Four tasks go from 0–1 of 20 to 18–20 (0, 1, 4, 7), well beyond the ≈ 9-episode chance swings seen on Spatial.
+- **Temporal median helps on Long but is dominated.** +23.5 is significant, but it recovers the same share of the headroom as on Spatial (39% vs. 34%), so it is the same per-frame denoising effect on a larger gap, not a horizon benefit ([analysis.md](analysis.md)).
+- **Long tolerates med3's lag on clean, Spatial doesn't (unexplained).** The lag is ≈ 7% of the median successful episode on both suites and both step limits are ≈ 2.2× that median, so budget slack doesn't explain it.
+- Long E0 isn't reported: these jobs saved full gates for only 2 episodes, and the Long baseline has no n20 clean job to pair with.
 
 ---
 
@@ -167,21 +230,22 @@ Source: arXiv 2605.18287 (HTML version, read 2026-10-20 through a summarizing fe
 | Topic | Paper | Ours |
 |---|---|---|
 | Training on corruption | None; only mild crop + color-jitter augmentation (Sec. 4.1.1) | — |
-| How the gate gives robustness | Noise channels have low covariance with semantic clusters, so their gate values go "near zero" (App. A); asserted, not measured | Openness changes +0.1% under corruption, and ≈ 90% of the gate error is a fixed shift (Step 5). The gate doesn't close on noise in aggregate; corruption changes which channels pass. |
+| How the gate gives robustness | Noise channels have low covariance with semantic clusters, so their gate values go "near zero" (App. A); asserted, not measured | Openness changes +0.1% under corruption, and ≈ 90% of the gate error is a fixed shift (Step 5). The gate doesn't close on noise in aggregate; corruption changes which channels pass. A constant gate does as well as the adaptive one (Step 7, Round C). |
 | Gate behavior over time | Not discussed | Cutting flicker 8× (gate EMA) changes nothing (Step 6) |
 | Where it helps | Most on noise (Object impulse s5: 62.8 vs. 0.0); least on blur (Gaussian blur s5: Object 2.4, Long 2.8; motion blur Long 1.0); JPEG barely hurts either model | Defocus moves the gate as much as noise (E0 2.6e-2 vs. 2.3e-2) and leaves 68% success vs. 80.5% (Steps 4–5) |
 | Ablations (corrupted LIBERO avg) | Full method 79.1, gated branch only 76.0, softmax gate 62.8 | — |
-| Not ablated | λ, p_drop, τ, head count, a fixed (input-independent) gate | Fixed-gate test scheduled (Step 7, Round C) |
+| Not ablated | λ, p_drop, τ, head count, a fixed (input-independent) gate | Fixed gate (clean-mean σ(G)): null on clean, impulse_noise and defocus_blur (Step 7, Round C) |
+| Baselines compared | Robust VLA methods only | A 3×3 spatial median on StableVLA reaches clean success under impulse s5 (Spatial 98.5, Long 93.5) (Step 7) |
 | Per-corruption s5 baselines | Spatial impulse 80.8, defocus 65.0; Long impulse 30.2; VLA-Adapter Pro 38.0 / 2.6 | 80.5, 68.0; 33.0; 36.5 / 1.0 (Step 4) |
 
 Takeaways for the write-up:
 - The paper doesn't measure the gate. Our Step 5 measurements don't show it closing on noise. Caveat: openness is an average over all entries, so some entries could close while others open.
-- The paper's VLA-Adapter and StableVLA are separately trained, so its robustness gain could come from training (pathway dropout p_drop = 0.3 on Spatial, the gated branch's features) rather than from the gate adapting to each frame at inference. Step 6 points the same way; the fixed-gate test would settle it.
+- The paper's VLA-Adapter and StableVLA are separately trained, so its robustness gain could come from training (pathway dropout p_drop = 0.3 on Spatial, the gated branch's features) rather than from the gate adapting to each frame at inference. The fixed-gate test settles it for inference: a constant gate is as robust as the adaptive one.
 - The temporal angle is new: the paper has no frame-to-frame analysis.
 
 ---
 
-## Why temporal smoothing doesn't help (synthesis so far)
+## Why temporal smoothing doesn't help (synthesis)
 
 Each averaging location fails for its own reason:
 
@@ -191,12 +255,12 @@ Each averaging location fails for its own reason:
 | Projector features (Step 7) | Collapse (5.5%) | Averaging every token over 32 env steps hands the policy a lagged scene; stale features are fatal. |
 | Pixels, 8 steps apart (Step 7) | Collapse (0.5%) | Same staleness, applied to the input. |
 | Pixels, mean, 1 step apart (Step 7) | k = 2 null, k = 4 −11 | Shrinks the gate shift (E0 −12 / −25%) but adds motion lag: k = 4 loses 7.5 points even on clean, most of its impulse loss. The mean also spreads sparse speckle into dense low-contrast noise. |
-| Pixels, median, 1 step apart (Step 7) | k = 3 +6 (n.s.) | The right filter for impulse noise (≈ 27% → 10% of values wrong), but 2 steps of lag likely offset part of the gain. Pending: its clean cost, and whether a no-lag spatial median does as well. |
-| Any location, fixed corruption (Step 7) | Null | A corruption that is identical every frame can't be averaged away: pix-k2 on defocus leaves E0 and success unchanged. |
+| Pixels, median, 1 step apart (Step 7) | Spatial +6 (n.s.), Long +23.5 | The right filter for impulse noise (≈ 27% → 10% of values wrong), but 2 steps of lag cost 4.5 points on clean Spatial. |
+| Pixels, spatial median, no window (control) | Spatial +18, Long +60.5, to clean success | Denoises better than the temporal median with no lag; beats it by 12 and 37 points. |
+| IB gate, fixed (Round C) | Null | Removes all of the gate's corruption error and changes nothing: the gate isn't on the path from corruption to failure. |
+| Any location, fixed corruption (Step 7) | Null | A corruption that is identical every frame can't be averaged away, and a median doesn't deblur: no pixel filter changes E0 on defocus, and no config moves success. |
 
-Common thread: temporal averaging trades noise removal against staleness. The policy tolerates almost no staleness in what it sees (3 env steps of lag cost 7.5 points on clean) but a lot in the gate (gate EMA is harmless).
-
-Open: whether any temporal filter helps on Long; on hold until Round C.
+Common thread: temporal averaging trades noise removal against staleness. The policy tolerates almost no staleness in what it sees (3 env steps of lag cost 7.5 points on clean) but complete staleness in the gate (a constant gate is harmless). The only temporal filter that helps does so by denoising each frame, which a single-frame filter does better. No temporal method helps more on Long than its larger headroom predicts ([analysis.md](analysis.md)).
 
 ---
 
@@ -221,5 +285,5 @@ Ablations: pixel mask only 70.4 average (Spatial 80.5, below baseline), attentio
 - **Same lesson on staleness.** TTF's reuse of old tokens degrades as the keyframe interval grows, matching our feature-EMA collapse. TTF avoids it by reusing only patches that haven't changed and refreshing everything every 3 steps; our feature EMA mixed every token, moving or not, over 32 env steps.
 - **Different target.** TTF improves clean performance on a weaker base model (OpenVLA Long 48%), where reusing tokens for the static background stabilizes the input. We target corruption on a strong one (StableVLA clean Spatial 98%, Long 93.4%), where clean headroom is small.
 - **TTF's mask can't act under our corruptions.** On a static scene, two independent impulse s5 frames differ by a median of 0.19 per patch (impulse s3: 0.08; gaussian s5: 0.24), so 100% of patches exceed the 0.03 threshold, every token is recomputed, and TTF reduces to the baseline. Under defocus blur, patches don't change (0.000), so TTF reuses normally, but the reused token is just as blurred. Neither kind of corruption is removed. (Synthetic check with the real imagecorruptions functions on a smooth texture; assumes the threshold is on a [0, 1] grayscale.)
-- **Long-horizon gain.** TTF's largest gain is on Long (+5.5 for OpenVLA, +3.0 for VLA-Cache), which fits the idea that temporal context matters more over long horizons. These are unpaired at n = 200, so +5.5 is ≈ 1.1 SE of the difference.
+- **Long-horizon gain.** TTF's largest gain is on Long (+5.5 for OpenVLA, +3.0 for VLA-Cache), which fits the idea that temporal context matters more over long horizons. These are unpaired at n = 200, so +5.5 is ≈ 1.1 SE of the difference. In our corrupted setting, temporal median gains more points on Long but the same share of the headroom as on Spatial, so we see no horizon-specific temporal benefit.
 - **Takeaway for the write-up:** temporal reuse can help when it is selective (only static, unattended patches) and frequently refreshed. It doesn't address per-frame corruption: resampled noise defeats change detection, and fixed corruption is the same in every frame.
