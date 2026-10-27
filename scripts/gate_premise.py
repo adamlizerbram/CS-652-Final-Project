@@ -97,6 +97,9 @@ def main() -> None:
         ref_early = early_variation(logs / clean / "gates", args.early_calls)
         v_clean = np.array([v for _, v in ref.values()])
         print(f"   clean: {len(ref)} episodes, V {mean_se(v_clean)}, O {mean_se(np.array([o for o, _ in ref.values()]))}")
+        if not v_clean.any():
+            print("   constant gate (V = 0); skipped")
+            continue
 
         for cond, name in sorted(conds.items()):
             if cond == "clean":
