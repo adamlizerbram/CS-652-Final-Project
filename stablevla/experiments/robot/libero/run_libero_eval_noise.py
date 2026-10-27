@@ -14,6 +14,13 @@ from enum import Enum
 from pathlib import Path
 from typing import Optional, Union
 
+# robosuite asserts MUJOCO_EGL_DEVICE_ID is a substring of CUDA_VISIBLE_DEVICES, which fails for MIG UUIDs with no "0".
+_cuda_devices, _egl_device = os.environ.get("CUDA_VISIBLE_DEVICES"), os.environ.get("MUJOCO_EGL_DEVICE_ID")
+if _cuda_devices and _egl_device and _egl_device not in _cuda_devices:
+    os.environ["CUDA_VISIBLE_DEVICES"] = _egl_device
+    import robosuite  # noqa: F401
+    os.environ["CUDA_VISIBLE_DEVICES"] = _cuda_devices
+
 import draccus
 import numpy as np
 import tqdm
