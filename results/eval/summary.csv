@@ -23,6 +23,8 @@ stablevla,spatial,defocus_blur-s5,20,pix-k2,200,135,0.6750,0.0331
 stablevla,spatial,defocus_blur-s5,20,pix-med3,200,134,0.6700,0.0332
 stablevla,spatial,defocus_blur-s5,20,pix-smed3,200,129,0.6450,0.0338
 stablevla,spatial,gaussian_noise-s5,2,gate,20,13,0.6500,0.1067
+stablevla,spatial,gaussian_noise-s5,20,,200,149,0.7450,0.0308
+stablevla,spatial,gaussian_noise-s5,20,pix-smed3,200,147,0.7350,0.0312
 stablevla,spatial,impulse_noise-s5,2,gate,20,16,0.8000,0.0894
 stablevla,spatial,impulse_noise-s5,20,,200,161,0.8050,0.0280
 stablevla,spatial,impulse_noise-s5,20,fema-k4,200,11,0.0550,0.0161
@@ -38,3 +40,4 @@ vla-adapter-pro,long,clean,50,,500,484,0.9680,0.0079
 vla-adapter-pro,long,impulse_noise-s5,20,,200,2,0.0100,0.0070
 vla-adapter-pro,spatial,clean,50,,500,495,0.9900,0.0044
 vla-adapter-pro,spatial,impulse_noise-s5,20,,200,73,0.3650,0.0340
+vla-adapter-pro,spatial,impulse_noise-s5,20,pix-smed3,200,193,0.9650,0.0130
