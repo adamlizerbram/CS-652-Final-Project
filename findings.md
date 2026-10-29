@@ -65,7 +65,7 @@ Long clean baseline: the n50 run's episodes 0–19 per task (deterministic, Step
 
 - StableVLA builds on VLA-Adapter **Pro** (`use_pro_version True` in its eval and finetune configs), so the baseline is `VLA-Adapter/LIBERO-{Spatial,Long}-Pro`, not the original checkpoints.
 - StableVLA's code runs the VLA-Adapter Pro checkpoint bit-for-bit identically to VLA-Adapter's own code (identical per-episode lengths on 10 seeded episodes). One codebase and one env (`~/envs/stablevla`) serve both models.
-- Evaluation is deterministic given seed + initial state, which enables paired statistics.
+- Evaluation is deterministic given seed + initial state on clean input (Step 4), which enables paired statistics. Corrupted reruns of a subset of episodes (the video reruns) differ from the sweep on 1–4 of 8 episodes per condition, defocus included; pairs within a sweep are unaffected.
 - Smoke-test throughput: ~35 s per Spatial episode on the A100, ~1.7 CPU cores per process; corruption adds ~10%.
 
 ## Step 1 — VLA-Adapter Pro reproduction

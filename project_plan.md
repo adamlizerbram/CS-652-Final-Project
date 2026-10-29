@@ -429,10 +429,11 @@ Planned figures, as built (2026-10-29):
 
 Also built: `paired_outcomes.png` (best fix per model × corruption), `filter_vs_training.png` (VLA-Adapter Pro + median), `corruptions.png`. Dropped: gate flicker over time (`gate_error_split` makes the same point more clearly) and a success-rate bar chart (duplicates `success_by_step`).
 
-Rollout videos (existing MP4s on VERNE, picked from the paired CSVs):
-- Spatial task 5 ep 1: clean ✓, impulse ✗, + temporal median ✗, + spatial median ✓; defocus ✗; gaussian ✗; VLA-Adapter Pro impulse ✗ and + spatial median ✓.
-- Spatial task 3 ep 12: spatial median failure (impulse baseline ✓, + spatial median ✗).
-- Long task 0 ep 1: clean ✓, impulse ✗, + temporal median ✗, + spatial median ✓.
+Rollout videos (`videos/`, from `--episodes` video reruns; picked by the rerun's own outcome, since corrupted reruns don't reproduce the sweep):
+- Spatial task 9 ep 2: clean ✓, impulse ✗, + temporal median ✗, + spatial median ✓.
+- Spatial task 5 ep 1: clean ✓, defocus ✗, defocus + spatial median ✗.
+- Long task 0 ep 1: clean ✓, impulse ✗, + spatial median ✓.
+- VLA-Adapter Pro Spatial task 0 ep 0: impulse ✗, + spatial median ✓.
 
 Mon–Tue: finalize numbers and figures. Wed–Thu: write. Fri: buffer.
 
