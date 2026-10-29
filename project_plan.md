@@ -4,11 +4,11 @@ Context file for continuing work in new chat sessions. Class project (~5 weeks, 
 
 This file is the plan: scope, steps, commands, implementation notes. Results and findings per step are in [findings.md](findings.md).
 
-**Scope (updated 2026-10-13):** StableVLA + VLA-Adapter **Pro** on LIBERO-Spatial and LIBERO-Long; impulse_noise (resampled per frame) and defocus_blur (fixed given the image) at severity 5. Cut for compute (see Compute budget and Step 4): severity 3, gaussian_noise and jpeg_compression, LIBERO-Plus zero-shot, TTF-VLA runs (Step 8; compared from its published results instead), and variant (ii) (Step 9); all are future work. Variant (i) gate averaging was the planned core deliverable, but Step 5 showed the gate has almost no frame-to-frame flicker to remove, so the core question is now *where* temporal averaging must happen (before vs. after the encoder), with pixel-space smoothing (Step 7) as the main experiment.
+**Scope (updated 2026-10-13):** StableVLA + VLA-Adapter **Pro** on LIBERO-Spatial and LIBERO-Long; impulse_noise (resampled per frame) and defocus_blur (fixed given the image) at severity 5. Cut for compute (see Compute budget and Step 4): severity 3, jpeg_compression, gaussian_noise beyond one smed3 check (Step 7, extra runs), LIBERO-Plus zero-shot, TTF-VLA runs (Step 8; compared from its published results instead), and variant (ii) (Step 9); all are future work. Variant (i) gate averaging was the planned core deliverable, but Step 5 showed the gate has almost no frame-to-frame flicker to remove, so the core question is now *where* temporal averaging must happen (before vs. after the encoder), with pixel-space smoothing (Step 7) as the main experiment.
 
 Items marked **[verify]** are inferred from papers, not from reading the code. Check them in the repo before relying on them. Items marked **[resolved]** were checked against the code.
 
-**Status (2026-10-20):** Steps 0–6 done; Step 7 Round A done, Round B next (adds a temporal-median pixel mode). Step 5 found the gate-averaging premise weak, Step 6 confirmed the predicted null, and Round A found no averaging location that helps (see findings.md). Setup lives in `scripts/` (see `env.sh`, `install_stablevla.sh`); StableVLA is vendored at `stablevla/` (HumanNet@68eb86d, MIT, minus `figure/`), so all model edits are diffs against that first commit. Compute: SDSU VERNE JupyterHub, max container = 4 × MIG 1g.10gb A100 slices (≈10 GB, 1/7 of the SMs each), 8 CPUs, 16 GB RAM. Each eval job needs ≈4.2 GB GPU and ≈4 GB RAM, so **RAM caps it at 3 parallel jobs** (4 jobs hit the 16 GB limit). Only `/home/jovyan` persists.
+**Status (2026-10-29):** Steps 0–7 done, all runs finished; Step 10 analysis in [analysis.md](analysis.md); Step 11 (figures, write-up) next. Headline: temporal context doesn't help; neither the adaptive gate nor StableVLA's training does robustness work that a training-free 3×3 spatial median doesn't do on impulse noise; nothing tested fixes gaussian noise or defocus (findings.md summary). Setup lives in `scripts/` (see `env.sh`, `install_stablevla.sh`); StableVLA is vendored at `stablevla/` (HumanNet@68eb86d, MIT, minus `figure/`), so all model edits are diffs against that first commit. Compute: SDSU VERNE JupyterHub, max container = 4 × MIG 1g.10gb A100 slices (≈10 GB, 1/7 of the SMs each), 8 CPUs, 16 GB RAM. Each eval job needs ≈4.2 GB GPU and ≈4 GB RAM, so **RAM caps it at 3 parallel jobs** (4 jobs hit the 16 GB limit). Only `/home/jovyan` persists.
 
 ---
 
@@ -312,6 +312,8 @@ sleep 180 && python scripts/run_evals.py --models stablevla --suites spatial --c
 python scripts/run_evals.py --models stablevla --suites spatial --conditions clean \
   --variant pix-k4 "--pixel_smooth_k 4" --max-jobs 1 --device-offset 2 -- --gate_save_full_episodes 200
 ```
+
+**Extra runs** (decided 2026-10-27; 3 jobs ≈ 10 job-h): StableVLA Spatial gaussian_noise-s5 baseline + `pix-smed3`, and VLA-Adapter Pro + `pix-smed3` on Spatial impulse_noise-s5. **Result (2026-10-28):** smed3 null on gaussian; Pro + smed3 96.5, matching StableVLA + smed3 (findings.md Step 7).
 
 Original framing: controls answer "is the gain from smoothing the *gate* specifically, or from any temporal smoothing?"
 

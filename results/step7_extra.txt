@@ -1,0 +1,40 @@
+
+== stablevla_spatial_gaussian_noise-s5_n20_pix-smed3  vs  stablevla_spatial_gaussian_noise-s5_n20  (200 paired episodes)
+   success  base 74.5%  variant 73.5%  diff -1.0%
+   McNemar  base-only 22, variant-only 20, exact p = 0.878
+   steps    both succeed 127, variant - base mean +2.5, median +0.0
+   base     V 1.71e-02  O 0.4755
+   variant  V 1.74e-02  O 0.4755
+   per task 0:19/18  1:11/10  2:19/20  3:19/18  4:13/13  5:7/6  6:19/19  7:17/18  8:19/18  9:6/7
+
+== stablevla_spatial_gaussian_noise-s5_n20  vs  stablevla_spatial_clean_n20  (200 paired episodes)
+   success  base 98.0%  variant 74.5%  diff -23.5%
+   McNemar  base-only 48, variant-only 1, exact p = 1.78e-13
+   steps    both succeed 148, variant - base mean +9.1, median +6.0
+   base     V 1.23e-02  O 0.4748
+   variant  V 1.71e-02  O 0.4755
+   per task 0:20/19  1:20/11  2:20/19  3:20/19  4:16/13  5:20/7  6:20/19  7:20/17  8:20/19  9:20/6
+
+== vla-adapter-pro_spatial_impulse_noise-s5_n20_pix-smed3  vs  vla-adapter-pro_spatial_impulse_noise-s5_n20  (200 paired episodes)
+   success  base 36.5%  variant 96.5%  diff +60.0%
+   McNemar  base-only 2, variant-only 122, exact p = 7.29e-34
+   steps    both succeed 71, variant - base mean -14.2, median -7.0
+   base     no gate stats
+   variant  no gate stats
+   per task 0:6/19  1:15/19  2:12/20  3:10/20  4:3/19  5:5/20  6:4/20  7:11/17  8:2/20  9:5/19
+
+== vla-adapter-pro_spatial_impulse_noise-s5_n20_pix-smed3  vs  stablevla_spatial_impulse_noise-s5_n20_pix-smed3  (200 paired episodes)
+   success  base 98.5%  variant 96.5%  diff -2.0%
+   McNemar  base-only 7, variant-only 3, exact p = 0.344
+   steps    both succeed 190, variant - base mean -0.9, median -1.0
+   base     V 1.42e-02  O 0.4750
+   variant  no gate stats
+   per task 0:20/19  1:20/19  2:20/20  3:19/20  4:19/19  5:19/20  6:20/20  7:20/17  8:20/20  9:20/19
+
+== vla-adapter-pro_spatial_impulse_noise-s5_n20_pix-smed3  vs  vla-adapter-pro_spatial_clean_n50  (200 paired episodes)
+   success  base 99.5%  variant 96.5%  diff -3.0%
+   McNemar  base-only 7, variant-only 1, exact p = 0.0703
+   steps    both succeed 192, variant - base mean +0.4, median +1.0
+   base     no gate stats
+   variant  no gate stats
+   per task 0:20/19  1:20/19  2:20/20  3:20/20  4:20/19  5:19/20  6:20/20  7:20/17  8:20/20  9:20/19

@@ -2,7 +2,7 @@
 
 Cross-run analysis for [project_plan.md](project_plan.md) Step 10; per-run results are in [findings.md](findings.md). StableVLA, severity 5, 20 episodes per task (n = 200 per suite), paired on (task, episode). Clean baselines: Spatial clean n20; Long clean n50 episodes 0–19 per task (deterministic, so identical to an n20 run). p is exact McNemar. Lag = median extra env steps on episodes both runs solve, variant − baseline.
 
-Pending: Spatial gaussian_noise-s5 (baseline, pix-smed3) and VLA-Adapter Pro + pix-smed3 on Spatial impulse_noise-s5, started 2026-10-27.
+VLA-Adapter Pro rows use its n50 clean run's episodes 0–19 per task (99.5) as clean for both its configs.
 
 ## 1. Robustness gap and horizon
 
@@ -21,6 +21,10 @@ Gap Δ = SR_clean − SR_corrupted, each config against its own clean run. Gap c
 | Spatial | defocus | pix-med3 | 93.5 | 67.0 | 26.5 | +3.5 ± 4.1 | 12% |
 | Spatial | defocus | pix-smed3 | 98.5 | 64.5 | 34.0 | −4.0 ± 2.9 | — |
 | Spatial | defocus | gate-fixed | 98.5 | 69.5 | 29.0 | +1.0 ± 3.1 | — |
+| Spatial | gaussian | baseline | 98.0 | 74.5 | 23.5 | | |
+| Spatial | gaussian | pix-smed3 | 98.5 | 73.5 | 25.0 | −1.5 ± 3.2 | — |
+| Spatial | impulse | VLA-Adapter Pro | 99.5 | 36.5 | 63.0 | | |
+| Spatial | impulse | VLA-Adapter Pro + pix-smed3 | 99.5 | 96.5 | 3.0 | +60.0 ± 3.6 | 95% |
 
 DiD = gap reduction on Long − gap reduction on Spatial (impulse):
 
@@ -32,6 +36,7 @@ DiD = gap reduction on Long − gap reduction on Spatial (impulse):
 - **Positive DiD here measures headroom, not a horizon effect.** Long's gap is 3.4× Spatial's, so any fix that closes a fixed share of the gap scores DiD > 0. smed3 closes all of it on both suites. med3 closes a *smaller* share on Long.
 - **On corrupted success alone, med3 recovers the same share on both suites:** +6.0 of 17.5 points of headroom on Spatial (34%), +23.5 of 60.0 on Long (39%). Its Spatial gap reduction (60%) is inflated by its own clean loss (−4.5), which shrinks the gap without helping corrupted episodes.
 - **No temporal method has a horizon-specific benefit.** The planned DiD > 0 test for temporal context comes out as headroom times a constant per-frame denoising effect.
+- **The median closes the impulse gap for either model.** VLA-Adapter Pro + smed3 closes 95% of a 63-point gap and matches StableVLA + smed3 (96.5 vs. 98.5, 7 / 3 discordant, p = 0.34). On gaussian noise it closes none.
 - **Impulse noise also slows the policy, and denoising undoes it.** Baseline corrupted episodes that succeed run +3 (Spatial) and +28 (Long) steps longer than clean; smed3 is faster than the corrupted baseline by 2 and 18 steps.
 
 ## 2. Clean regression and lag
@@ -74,10 +79,11 @@ E0 = mean squared first-call gate error vs. the matching clean run (pixel config
 
 ## 4. Multiple comparisons
 
-25 paired comparisons (23 variant vs. baseline in findings.md's results table, plus smed3 vs. med3 on both suites). Bonferroni threshold 0.05 / 25 = 0.002.
+28 paired comparisons (25 variant vs. baseline in findings.md's results table, smed3 vs. med3 on both suites, and StableVLA vs. VLA-Adapter Pro under smed3). Bonferroni threshold 0.05 / 28 = 0.0018.
 
 | Passes | Comparison | p |
 |---|---|---|
+| Yes | VLA-Adapter Pro Spatial impulse pix-smed3 (+60.0) | 7e-34 |
 | Yes | Long impulse pix-smed3 (+60.5) | 4e-33 |
 | Yes | Spatial impulse pix-k4-s8 (−80.0), fema-k4 (−75.0) | 1e-48, 1e-45 |
 | Yes | Long impulse smed3 vs. med3 (+37.0) | 1e-17 |
@@ -88,18 +94,18 @@ E0 = mean squared first-call gate error vs. the matching clean run (pixel config
 | No | Spatial clean pix-med3 (−4.5) | 0.004 |
 | No | Spatial impulse pix-k4 (−11.0) | 0.006 |
 | No | Spatial impulse pix-med3 (+6.0) | 0.088 |
-| No | All gate-side configs (gema-k4, gate-fixed) on every condition; every defocus config; pix-k2 everywhere; Long clean | ≥ 0.29 |
+| No | All gate-side configs (gema-k4, gate-fixed) on every condition; every defocus config; pix-k2 everywhere; Long clean; gaussian pix-smed3; StableVLA vs. VLA-Adapter Pro under smed3 | ≥ 0.29 |
 
 Of the two near misses, pix-k4 impulse is backed by pix-k4's significant clean loss, and med3 clean fits the same lag-cost trend (Section 2).
 
 ## 5. Stochastic vs. deterministic corruption
 
-| | impulse_noise (resampled) | defocus_blur (fixed) |
-|---|---|---|
-| Baseline SR (Spatial) | 80.5 | 68.0 |
-| Gate error that flickers (Step 5) | ≤ 11% | ≤ 2% |
-| Best fix | pix-smed3 +18.0 (to clean) | none (all within −3.5 to +1.5) |
-| Pixel filters' E0 change | −12% to −48% | 0% |
-| Gate-side fixes | null | null |
+| | impulse_noise (resampled) | gaussian_noise (resampled) | defocus_blur (fixed) |
+|---|---|---|---|
+| Baseline SR (Spatial) | 80.5 | 74.5 | 68.0 |
+| Gate error that flickers (Step 5) | ≤ 11% | ≤ 8% (20 episodes) | ≤ 2% |
+| Best fix | pix-smed3 +18.0 (to clean) | none (pix-smed3 −1.0) | none (all within −3.5 to +1.5) |
+| Pixel filters' E0 change | −12% to −48% | not measured | 0% |
+| Gate-side fixes | null | not run | null |
 
-Per-frame denoising closes the resampled-noise gap completely; nothing tested touches the fixed one. Defocus is the remaining s5 gap on Spatial (30 points).
+Per-frame denoising closes the impulse gap completely; nothing tested touches gaussian noise or the fixed blur. What matters is whether a filter matches the noise, not resampled vs. fixed. Defocus is the remaining s5 gap on Spatial (30 points).

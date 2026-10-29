@@ -2,7 +2,7 @@
 
 Results per step of [project_plan.md](project_plan.md), which holds the plan, scope, commands, and implementation notes. All runs use StableVLA on LIBERO with 20 episodes per task (n = 200 per suite) unless noted. Per-episode CSVs are in `results/eval/`, paired tests in `results/*.txt`.
 
-## Summary (2026-10-27)
+## Summary (2026-10-29)
 
 1. Both released checkpoints reproduce on clean LIBERO (Steps 1–2), and StableVLA reproduces its corruption robustness on Spatial (Step 4).
 2. Under corruption, about 90% of the IB gate's error is a fixed shift, not frame-to-frame flicker (Step 5). This caps what gate averaging can remove at ≈ 5–9%.
@@ -12,7 +12,8 @@ Results per step of [project_plan.md](project_plan.md), which holds the plan, sc
 6. **Temporal filtering helps only as denoising.** Temporal median k = 3 gains +6.0 on Spatial impulse (n.s.) and +23.5 on Long (p = 9e-8); a single-frame 3×3 spatial median, with no lag, beats it by +12.0 and +37.0 and reaches clean success on both suites (Spatial 80.5 → 98.5, Long 33.0 → 93.5) at no clean cost (Step 7, Round C and Long).
 7. No temporal method has a horizon-specific benefit: temporal median recovers the same share of the impulse headroom on Long (39%) as on Spatial (34%) ([analysis.md](analysis.md)).
 8. Nothing tested helps fixed corruption: on defocus_blur, every pixel filter and gate-side config lands within −3.5 to +1.5 (all n.s.). Defocus is the remaining s5 gap (68.0 vs. 98.0 clean).
-9. Running (started 2026-10-27): Spatial gaussian_noise-s5 baseline and pix-smed3 (does the spatial median generalize past its textbook noise?), and VLA-Adapter Pro + pix-smed3 on Spatial impulse (does StableVLA's training still add robustness once the input is filtered?).
+9. **The spatial median is an impulse-noise fix, not a general denoiser.** On Spatial gaussian_noise s5 it is null (74.5 → 73.5, p = 0.88); the 23.5-point gaussian gap stays (Step 7, extra runs).
+10. **Once impulse noise is filtered, StableVLA's training adds nothing.** The same 3×3 median lifts VLA-Adapter Pro from 36.5 to 96.5 on Spatial impulse (p = 7e-34), not different from StableVLA + median at 98.5 (7 / 3 discordant, p = 0.34). StableVLA's 44-point lead over VLA-Adapter Pro there is matched by a free, training-free filter. Tested on Spatial impulse only (Step 7, extra runs).
 
 ## Results table
 
@@ -37,6 +38,9 @@ Success rate (%), StableVLA unless noted, severity 5. Δ and p are paired agains
 | Spatial | impulse_noise | gate-fixed | 78.5 | −2.0 | 18 / 14 | 0.60 |
 | Spatial | impulse_noise | pix-smed3 | 98.5 | +18.0 | 2 / 38 | 1.5e-9 |
 | Spatial | impulse_noise | VLA-Adapter Pro | 36.5 | | | |
+| Spatial | impulse_noise | VLA-Adapter Pro + pix-smed3 | 96.5 | +60.0 | 2 / 122 | 7e-34 |
+| Spatial | gaussian_noise | baseline | 74.5 | | | |
+| Spatial | gaussian_noise | pix-smed3 | 73.5 | −1.0 | 22 / 20 | 0.88 |
 | Spatial | defocus_blur | baseline | 68.0 | | | |
 | Spatial | defocus_blur | pix-k2 | 67.5 | −0.5 | 25 / 24 | 1.0 |
 | Spatial | defocus_blur | gema-k4 | 66.0 | −2.0 | 20 / 16 | 0.62 |
@@ -53,7 +57,7 @@ Success rate (%), StableVLA unless noted, severity 5. Δ and p are paired agains
 
 Long clean baseline: the n50 run's episodes 0–19 per task (deterministic, Step 4).
 
-**Reading p:** McNemar's test looks only at discordant episodes, where exactly one of the two runs succeeds. With no real difference, each discordant episode is a coin flip between the two runs. p is the chance of a split at least as lopsided as the observed one under that coin flip. p = 0.61 (15 vs. 19) means such a split is common by chance. p = 0.006 (41 vs. 19) means it is rare. The table's 23 variant comparisons plus smed3 vs. med3 on both suites make 25; a Bonferroni threshold of 0.05 / 25 = 0.002 passes the two collapses, pix-k4 clean, both pix-smed3 impulse gains, Long pix-med3, and both smed3-vs-med3 comparisons. pix-med3 clean (0.004) and pix-k4 impulse (0.006) miss it; see [analysis.md](analysis.md).
+**Reading p:** McNemar's test looks only at discordant episodes, where exactly one of the two runs succeeds. With no real difference, each discordant episode is a coin flip between the two runs. p is the chance of a split at least as lopsided as the observed one under that coin flip. p = 0.61 (15 vs. 19) means such a split is common by chance. p = 0.006 (41 vs. 19) means it is rare. The table's 25 variant comparisons plus smed3 vs. med3 on both suites and StableVLA vs. VLA-Adapter Pro under smed3 make 28; a Bonferroni threshold of 0.05 / 28 = 0.0018 passes the two collapses, pix-k4 clean, all three pix-smed3 impulse gains, Long pix-med3, and both smed3-vs-med3 comparisons. pix-med3 clean (0.004) and pix-k4 impulse (0.006) miss it; see [analysis.md](analysis.md).
 
 ---
 
@@ -221,6 +225,19 @@ pix-smed3 vs. pix-med3 on impulse_noise: +37.0 (6 / 80, p = 1e-17).
 - **Long tolerates med3's lag on clean, Spatial doesn't (unexplained).** The lag is ≈ 7% of the median successful episode on both suites and both step limits are ≈ 2.2× that median, so budget slack doesn't explain it.
 - Long E0 isn't reported: these jobs saved full gates for only 2 episodes, and the Long baseline has no n20 clean job to pair with.
 
+**Extra runs (2026-10-28, Spatial, n = 200 paired):** output in `results/step7_extra.txt`. Two questions: does the spatial median help on noise other than impulse, and does StableVLA's training still add robustness once the input is filtered? VLA-Adapter Pro's clean baseline is the n50 run's episodes 0–19 per task (99.5).
+
+| Model | Condition | Config | SR | Δ | Discordant | p | Lag |
+|---|---|---|---|---|---|---|---|
+| StableVLA | gaussian_noise | baseline (vs. clean 98.0) | 74.5 | −23.5 | 48 / 1 | 2e-13 | +6 |
+| StableVLA | gaussian_noise | pix-smed3 | 73.5 | −1.0 | 22 / 20 | 0.88 | 0 |
+| VLA-Adapter Pro | impulse_noise | pix-smed3 (vs. 36.5) | 96.5 | +60.0 | 2 / 122 | 7e-34 | −7 |
+| VLA-Adapter Pro + pix-smed3 vs. StableVLA + pix-smed3 | impulse_noise | | 96.5 vs. 98.5 | −2.0 | 7 / 3 | 0.34 | −1 |
+
+- **The median only fixes impulse noise.** Likely because gaussian noise perturbs every pixel, so there are no outliers for a 3×3 median to drop (not measured). Gaussian failures concentrate in tasks 1, 5 and 9 (11, 7 and 6 of 20).
+- **StableVLA's training is redundant once impulse noise is filtered.** With the median, VLA-Adapter Pro goes from 36.5 to 96.5 and lands within 3 points of its own clean run (99.5, p = 0.07), indistinguishable from StableVLA + median. Together with the fixed-gate null, neither the adaptive gate nor StableVLA's training does robustness work that a training-free filter doesn't do on this corruption.
+- Not tested: whether StableVLA's training matters where no filter works (gaussian noise, defocus). The paper's per-corruption tables give the unfiltered VLA-Adapter vs. StableVLA comparison there.
+
 ---
 
 ## StableVLA paper: claims vs. our measurements
@@ -235,12 +252,12 @@ Source: arXiv 2605.18287 (HTML version, read 2026-10-20 through a summarizing fe
 | Where it helps | Most on noise (Object impulse s5: 62.8 vs. 0.0); least on blur (Gaussian blur s5: Object 2.4, Long 2.8; motion blur Long 1.0); JPEG barely hurts either model | Defocus moves the gate as much as noise (E0 2.6e-2 vs. 2.3e-2) and leaves 68% success vs. 80.5% (Steps 4–5) |
 | Ablations (corrupted LIBERO avg) | Full method 79.1, gated branch only 76.0, softmax gate 62.8 | — |
 | Not ablated | λ, p_drop, τ, head count, a fixed (input-independent) gate | Fixed gate (clean-mean σ(G)): null on clean, impulse_noise and defocus_blur (Step 7, Round C) |
-| Baselines compared | Robust VLA methods only | A 3×3 spatial median on StableVLA reaches clean success under impulse s5 (Spatial 98.5, Long 93.5) (Step 7) |
+| Baselines compared | Robust VLA methods only | A 3×3 spatial median on StableVLA reaches clean success under impulse s5 (Spatial 98.5, Long 93.5); on VLA-Adapter Pro it gives 96.5, matching StableVLA + median (Step 7) |
 | Per-corruption s5 baselines | Spatial impulse 80.8, defocus 65.0; Long impulse 30.2; VLA-Adapter Pro 38.0 / 2.6 | 80.5, 68.0; 33.0; 36.5 / 1.0 (Step 4) |
 
 Takeaways for the write-up:
 - The paper doesn't measure the gate. Our Step 5 measurements don't show it closing on noise. Caveat: openness is an average over all entries, so some entries could close while others open.
-- The paper's VLA-Adapter and StableVLA are separately trained, so its robustness gain could come from training (pathway dropout p_drop = 0.3 on Spatial, the gated branch's features) rather than from the gate adapting to each frame at inference. The fixed-gate test settles it for inference: a constant gate is as robust as the adaptive one.
+- The paper's VLA-Adapter and StableVLA are separately trained, so its robustness gain could come from training (pathway dropout p_drop = 0.3 on Spatial, the gated branch's features) rather than from the gate adapting to each frame at inference. The fixed-gate test settles it for inference: a constant gate is as robust as the adaptive one. On impulse noise the training gain is also redundant: with a 3×3 median, VLA-Adapter Pro matches StableVLA (96.5 vs. 98.5, p = 0.34).
 - The temporal angle is new: the paper has no frame-to-frame analysis.
 
 ---
