@@ -418,7 +418,7 @@ At g = 0 the model is exactly StableVLA, so you can warm-start from released wei
 
 ## Step 11 — Figures and write-up (week 5)
 
-`scripts/make_figures.py` writes `figures/success_rates.png`, `paired_outcomes.png`, `success_by_step.png`, and `gate_error_split.png` (from `results/gate_premise_results.txt`) anywhere; `gate_flicker.png` (per-call V) only on VERNE, where `logs/eval` lives. Rerun it after each round; new tags need an entry in its `CONFIGS`.
+`scripts/make_figures.py` writes `figures/success_by_step.png`, `paired_outcomes.png` (best fix per model × corruption), `horizon_gap.png`, `filter_vs_training.png`, `gate_error_split.png` and `gate_error_vs_success.png` (from `results/gate_premise_results.txt`). Figures show one config per technique (`CONFIGS`: baseline, gate EMA k=4, fixed gate, temporal median k=3, spatial median); the rest are in findings.md tables.
 
 Key figures:
 1. Success rate per suite, clean and corrupted, all methods (grouped bars with CIs).
