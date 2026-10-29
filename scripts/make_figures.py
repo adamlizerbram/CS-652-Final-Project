@@ -39,7 +39,7 @@ COND_LABELS = {"clean": "clean", "impulse_noise-s5": "impulse noise s5", "gaussi
                "defocus_blur-s5": "defocus blur s5"}
 MODEL_LABELS = {"stablevla": "StableVLA", "vla-adapter-pro": "VLA-Adapter Pro"}
 BROKE, FIXED = "#dc2626", "#2563eb"
-SHIFT, WOBBLE = "#2a78d6", "#eb6834"
+SHIFT, WOBBLE = "#2563eb", "#dc2626"
 
 
 def style(ax, grid_axis="x"):
