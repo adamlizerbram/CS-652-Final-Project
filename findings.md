@@ -90,7 +90,7 @@ Fog is therefore stochastic (a new plasma fractal per call) and was replaced by 
 
 ## Step 4 — Baselines
 
-**Result (2026-10-18, s5, 20/task, n = 200):** StableVLA Spatial clean 98.0, impulse_noise 80.5 ± 2.8 (paper 80.8), defocus_blur 68.0 ± 3.3 (paper 65.0); Long impulse_noise 33.0 ± 3.3 (paper 30.2). VLA-Adapter Pro: Spatial impulse_noise 36.5 ± 3.4 (paper 38.0), Long 1.0 ± 0.7 (paper 2.6). Paper numbers are its per-corruption appendix tables (500 episodes); four are within 1 SE of ours, VLA-Adapter Pro Long within 2 (1.6 SE of the difference). (An earlier version of this line compared against the paper's 82.0 / 45.3, which are averages over all 18–19 corruptions.) Paired on Spatial impulse_noise, StableVLA beats VLA-Adapter Pro 100 vs. 12 discordant episodes (p ≈ 2e-18).
+**Result (2026-10-18, s5, 20/task, n = 200):** StableVLA Spatial clean 98.0, impulse_noise 80.5 ± 2.8 (paper 80.8), defocus_blur 68.0 ± 3.3 (paper 65.0); Long impulse_noise 33.0 ± 3.3 (paper 30.2). VLA-Adapter Pro: Spatial impulse_noise 36.5 ± 3.4 (paper 38.0), Long 1.0 ± 0.7 (paper 2.6). Paper numbers are its per-corruption tables (Appendix C.2, Tables 6–7; 500 episodes); four are within 1 SE of ours, VLA-Adapter Pro Long within 2 (1.6 SE of the difference). (An earlier version of this line compared against the paper's 82.0 / 45.3, which are averages over all 18–19 corruptions.) Paired on Spatial impulse_noise, StableVLA beats VLA-Adapter Pro 100 vs. 12 discordant episodes (p ≈ 2e-18).
 
 StableVLA Spatial clean n20 matches n50 episodes 0–19 on success and steps in 200/200 episodes, so clean runs are deterministic and reusable as paired baselines.
 
@@ -236,13 +236,14 @@ pix-smed3 vs. pix-med3 on impulse_noise: +37.0 (6 / 80, p = 1e-17).
 
 - **The median only fixes impulse noise.** Likely because gaussian noise perturbs every pixel, so there are no outliers for a 3×3 median to drop (not measured). Gaussian failures concentrate in tasks 1, 5 and 9 (11, 7 and 6 of 20).
 - **StableVLA's training is redundant once impulse noise is filtered.** With the median, VLA-Adapter Pro goes from 36.5 to 96.5 and lands within 3 points of its own clean run (99.5, p = 0.07), indistinguishable from StableVLA + median. Together with the fixed-gate null, neither the adaptive gate nor StableVLA's training does robustness work that a training-free filter doesn't do on this corruption.
-- Not tested: whether StableVLA's training matters where no filter works (gaussian noise, defocus). The paper's per-corruption tables give the unfiltered VLA-Adapter vs. StableVLA comparison there.
+- Our gaussian baseline reproduces the paper (74.5 vs. 74.0, Table 6).
+- Not tested: whether StableVLA's training matters where no filter works. Unfiltered, the paper has StableVLA ahead on Spatial s5 gaussian noise (74.0 vs. 32.4) and defocus (65.0 vs. 6.6) (Tables 6–7).
 
 ---
 
 ## StableVLA paper: claims vs. our measurements
 
-Source: arXiv 2605.18287 (HTML version, read 2026-10-20 through a summarizing fetch; spot-check numbers against Appendix D of the PDF before citing).
+Source: arXiv 2605.18287. Per-corruption numbers are from Appendix C.2, Table 6 (StableVLA) and Table 7 (VLA-Adapter Pro), PDF pp. 19–20; ablations from Table 3; checked against the PDF 2026-10-29.
 
 | Topic | Paper | Ours |
 |---|---|---|

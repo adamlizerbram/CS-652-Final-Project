@@ -29,9 +29,15 @@ CONFIGS = {
     "pix-med3": ("pixel: temporal median k=3", "#16a34a"),
     "pix-smed3": ("pixel: spatial median 3×3", "#dc2626"),
 }
-# Shown only in gate_error_split, where the temporal mean is the pixel config that averages like gate EMA.
-EXTRA = {"pix-k2": ("pixel: temporal mean k=2", "#0891b2")}
-LABELS = {**CONFIGS, **EXTRA}
+# Every technique tried, by where it averages; only all_techniques shows all of them.
+GROUPS = {
+    "gate": ("#9333ea", {"gema-k4": "gate: EMA k=4", "gate-fixed": "gate: fixed"}),
+    "projector features": ("#f59e0b", {"fema-k4": "feature: EMA k=4"}),
+    "pixels, over time": ("#16a34a", {"pix-k2": "pixel: temporal mean k=2", "pix-k4": "pixel: temporal mean k=4",
+                                     "pix-k4-s8": "pixel: temporal mean k=4, stride 8", "pix-med3": "pixel: temporal median k=3"}),
+    "pixels, single frame": ("#dc2626", {"pix-smed3": "pixel: spatial median 3×3"}),
+}
+LABELS = {"": "baseline", **{t: label for _, tags in GROUPS.values() for t, label in tags.items()}}
 GRID = [[("spatial", "clean"), ("long", "clean")],
         [("spatial", "impulse_noise-s5"), ("long", "impulse_noise-s5")],
         [("spatial", "gaussian_noise-s5"), ("spatial", "defocus_blur-s5")]]
@@ -179,12 +185,43 @@ def parse_gate_premise(path: Path, min_episodes: int = 100) -> list[dict]:
     return rows
 
 
+def all_techniques(runs, out: Path, suite: str = "spatial", cond: str = "impulse_noise-s5"):
+    rows = [(t, label, color) for color, tags in GROUPS.values() for t, label in tags.items() if (suite, cond, t) in runs]
+    if not rows or (suite, cond, "") not in runs:
+        return None
+    base = outcomes(runs[(suite, cond, "")])
+    fig, ax = plt.subplots(figsize=(6.5, 0.38 * len(rows) + 1.3))
+    for y, (tag, label, color) in enumerate(rows):
+        var = outcomes(runs[(suite, cond, tag)])
+        lo, hi = wilson(sum(var.values()), len(var))
+        sr = 100 * sum(var.values()) / len(var)
+        delta = sr - 100 * sum(base.values()) / len(base)
+        ax.barh(y, sr, height=0.6, color=color)
+        ax.plot([100 * lo, 100 * hi], [y, y], color=INK, linewidth=1)
+        ax.text(103, y, f"{sr:.1f} ({delta:+.1f})", va="center", fontsize=7.5, color=INK)
+    ax.axvline(rate(runs[(suite, cond, "")]), color=CONFIGS[""][1], linewidth=1.2, linestyle="--", label=f"baseline, {COND_LABELS[cond]}")
+    ax.axvline(rate(runs[(suite, "clean", "")]), color=CLEAN, linewidth=1.2, linestyle="--", label="baseline, clean")
+    ax.set_yticks(range(len(rows)), [label for _, label, _ in rows])
+    ax.set_ylim(len(rows) - 0.5, -0.5)
+    ax.set_xlim(0, 125)
+    ax.set_xticks([0, 25, 50, 75, 100])
+    ax.set_xlabel("success rate (%), 95% CI (Δ vs. baseline)", fontsize=8, color=MUTED)
+    ax.set_title(f"StableVLA · {suite.capitalize()} · {COND_LABELS[cond]}", fontsize=9, color=INK, loc="left")
+    handles = [Patch(color=c, label=g) for g, (c, _) in GROUPS.items()]
+    fig.legend(handles=handles + ax.get_lines()[-2:], loc="upper center", ncol=3, frameon=False, fontsize=7.5)
+    style(ax)
+    fig.tight_layout(rect=(0, 0, 1, 1 - 0.55 / fig.get_figheight()))
+    fig.savefig(out, dpi=200)
+    return out
+
+
 def gate_error_split(path: Path, out: Path):
     if not path.exists():
         return None
-    order = {t: i for i, t in enumerate(["", "gema-k4", "pix-k2", "pix-med3", "pix-smed3"])}
+    # The temporal mean k=2 is the pixel config that averages like gate EMA.
+    order = {t: i for i, t in enumerate(["", "pix-k2", "pix-med3", "pix-smed3"])}
     # Pixel filters leave defocus E0 unchanged, so defocus shows only the baseline.
-    rows = sorted((r for r in parse_gate_premise(path) if r["suite"] == "spatial" and r["tag"] in LABELS
+    rows = sorted((r for r in parse_gate_premise(path) if r["suite"] == "spatial" and r["tag"] in order
                    and (r["condition"] == "impulse_noise-s5" or r["tag"] == "")),
                   key=lambda r: (r["condition"] != "impulse_noise-s5", order[r["tag"]]))
     if not rows:
@@ -195,7 +232,7 @@ def gate_error_split(path: Path, out: Path):
         ax.barh(y, 100 * shift, height=0.6, color=SHIFT, edgecolor="white", linewidth=1)
         ax.barh(y, 100 * r["wobble"], left=100 * shift, height=0.6, color=WOBBLE, edgecolor="white", linewidth=1)
         ax.text(100 * r["e0"] + 0.03, y, f"{100 * r['e0']:.2f}", va="center", fontsize=7.5, color=INK)
-    ax.set_yticks(range(len(rows)), [f"{COND_LABELS[r['condition']]} · {LABELS[r['tag']][0]}" for r in rows])
+    ax.set_yticks(range(len(rows)), [f"{COND_LABELS[r['condition']]} · {LABELS[r['tag']]}" for r in rows])
     ax.set_ylim(len(rows) - 0.5, -0.5)
     ax.set_xlabel("first-call gate error E0 (×10⁻²) = fixed shift² + flicker", fontsize=8, color=MUTED)
     fig.legend(handles=[Patch(color=SHIFT, label="fixed shift² (not removable by averaging)"), Patch(color=WOBBLE, label="flicker (removable)")],
@@ -304,6 +341,7 @@ def main() -> None:
     gate_premise = args.root / "results/gate_premise_results.txt"
     figures = {
         "success_by_step.png": lambda p: success_by_step(runs, p),
+        "all_techniques.png": lambda p: all_techniques(runs, p),
         "paired_outcomes.png": lambda p: paired_outcomes(model_runs, p),
         "horizon_gap.png": lambda p: horizon_gap(runs, p),
         "filter_vs_training.png": lambda p: filter_vs_training(model_runs, p),
