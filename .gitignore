@@ -38,6 +38,7 @@ logs/
 rollouts/
 gate_dumps/
 *.mp4
+!/videos/*.mp4
 *.gif
 MUJOCO_LOG.TXT
 
