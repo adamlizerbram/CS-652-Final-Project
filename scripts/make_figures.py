@@ -58,8 +58,8 @@ def style(ax, grid_axis="x"):
     ax.set_axisbelow(True)
 
 
-def title(ax, suite, cond):
-    ax.set_title(f"{suite.capitalize()} · {COND_LABELS.get(cond, cond)}", fontsize=9, color=INK, loc="left")
+def title(ax, suite, cond, size=9):
+    ax.set_title(f"{suite.capitalize()} · {COND_LABELS.get(cond, cond)}", fontsize=size, color=INK, loc="left")
 
 
 def load_runs(root: Path, model: str = "stablevla") -> dict[tuple, list[dict]]:
@@ -154,14 +154,17 @@ def success_by_step(runs, out: Path):
             ax.step(t, 100 * np.searchsorted(done, t, side="right") / len(rows), where="post",
                     color=CONFIGS[tag][1], linewidth=1.8, label=CONFIGS[tag][0])
         ax.set_ylim(0, 100)
-        ax.set_xlabel("env steps", fontsize=8, color=MUTED)
-        ax.set_ylabel("succeeded (%)", fontsize=8, color=MUTED)
+        if ax in axes[-1]:
+            ax.set_xlabel("env steps", fontsize=11, color=MUTED)
+        if ax in axes[:, 0]:
+            ax.set_ylabel("succeeded (%)", fontsize=11, color=MUTED)
         style(ax, "y")
-        title(ax, suite, cond)
+        ax.tick_params(labelsize=10.5)
+        title(ax, suite, cond, size=12.5)
     handles = {h.get_label(): h for ax in axes.flat for h in ax.get_lines()}
     handles = {CONFIGS[t][0]: handles[CONFIGS[t][0]] for t in CONFIGS if CONFIGS[t][0] in handles}
-    fig.legend(handles.values(), handles.keys(), loc="lower center", ncol=3, frameon=False, fontsize=8)
-    fig.tight_layout(rect=(0, 0.3 * math.ceil(len(handles) / 3) / fig.get_figheight(), 1, 1))
+    fig.legend(handles.values(), handles.keys(), loc="lower center", ncol=2, frameon=False, fontsize=11)
+    fig.tight_layout(rect=(0, 0.3 * math.ceil(len(handles) / 2) / fig.get_figheight(), 1, 1))
     fig.savefig(out, dpi=200)
     return out
 

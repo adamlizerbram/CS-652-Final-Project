@@ -51,9 +51,9 @@ def main() -> None:
     cols = [
         "Clean",
         "Severity 3",
-        "Severity 5",
-        "Severity 5, next call",
-        "|difference| between calls",
+        "Severity 5, call 1",
+        "Severity 5, call 2",
+        "|call 1 − call 2|",
     ]
     fig, axes = plt.subplots(
         len(args.corruptions),
@@ -77,20 +77,20 @@ def main() -> None:
             for spine in ax.spines.values():
                 spine.set_visible(ax is row[4])
                 spine.set_color(BORDER)
-        kind = "resampled every frame" if resampled else "fixed given the image"
-        row[0].set_ylabel(f"{name}\n({kind})", color=INK, fontsize=10)
+        kind = "nondeterministic" if resampled else "deterministic"
+        row[0].set_ylabel(f"{name.replace('_', ' ')}\n({kind})", color=INK, fontsize=15)
         row[4].text(
             4,
             248,
             f"mean {diff.mean():.1f}",
             color=MUTED,
-            fontsize=8,
+            fontsize=13,
             va="bottom",
             bbox=dict(facecolor="white", edgecolor="none", pad=1.5),
         )
 
     for ax, title in zip(axes[0], cols):
-        ax.set_title(title, color=INK, fontsize=10)
+        ax.set_title(title, color=INK, fontsize=15)
     fig.tight_layout()
     args.out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.out, dpi=200, bbox_inches="tight", facecolor="white")
