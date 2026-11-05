@@ -330,6 +330,64 @@ def filter_vs_training(model_runs, out: Path, suite: str = "spatial", cond: str 
     return out
 
 
+def architecture(out: Path):
+    from matplotlib.patches import FancyBboxPatch
+
+    fig, ax = plt.subplots(figsize=(7.2, 2.3))
+    ax.set_xlim(-0.5, 100.5)
+    ax.set_ylim(0, 33)
+    ax.axis("off")
+
+    def box(x, y, w, h, text, edge=INK, fill="white", size=7.5, weight="normal", dashed=False):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=1.2", linewidth=1,
+                                    edgecolor=edge, facecolor=fill, linestyle="--" if dashed else "-"))
+        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=size, color=INK, weight=weight)
+
+    def arrow(x0, y0, x1, y1, color=INK, dashed=False):
+        ax.annotate("", (x1, y1), (x0, y0), arrowprops=dict(arrowstyle="-|>", color=color, linewidth=1,
+                                                            linestyle="--" if dashed else "-", shrinkA=0, shrinkB=0))
+
+    mid = 21
+    box(0, mid - 5, 11, 10, "camera\nframes\n(3rd-person\n+ wrist)", size=7)
+    box(14, mid - 4, 10, 8, "corruption\n$c(o_t;\\xi_t)$", edge=MUTED, dashed=True)
+    box(28, mid - 5, 12, 10, "DINOv2\n+ SigLIP\n(frozen)")
+    ax.add_patch(FancyBboxPatch((44, mid - 9.5), 26, 19, boxstyle="round,pad=0,rounding_size=1.2", linewidth=1,
+                                edgecolor=INK, facecolor="#f6f8fa"))
+    ax.text(57, mid + 11, "projector (IB-Adapter)", ha="center", va="bottom", fontsize=7.5, color=INK, weight="bold")
+    box(47, mid + 2.5, 13, 5, "MLP", size=7)
+    box(47, mid - 7.5, 13, 6.5, "IB gate\n$A_h=\\tau_h\\,\\sigma(G_h)$", size=7)
+    ax.text(65, mid, "$\\oplus$", ha="center", va="center", fontsize=13, color=INK)
+    arrow(60, mid + 5, 64, mid + 1)
+    arrow(60, mid - 4.25, 64, mid - 1)
+    ax.text(61, mid - 5.2, "$\\times\\tanh(\\lambda)$", ha="left", va="top", fontsize=6.5, color=MUTED)
+    box(74, mid - 5, 11, 10, "Qwen2.5\n0.5B LLM\n+ action\nqueries", size=7)
+    box(89, mid - 5, 11, 10, "policy net\n$\\to$ 8-step\naction\nchunk", size=7)
+
+    arrow(11, mid, 14, mid)
+    arrow(24, mid, 28, mid)
+    arrow(40, mid, 44, mid)
+    arrow(44, mid, 47, mid + 5)
+    arrow(44, mid, 47, mid - 4.25)
+    arrow(66.2, mid, 74, mid)
+    arrow(85, mid, 89, mid)
+
+    tags = [  # (tag center x, tag text, group, point it attaches to)
+        (12, "temporal mean $k{=}2,4$ (stride 1, 8)\ntemporal median $k{=}3$", "pixels, over time", (25.5, mid)),
+        (33, "spatial median\n$3{\\times}3$", "pixels, single frame", (26.5, mid)),
+        (53.5, "gate EMA $k{=}4$\nfixed gate", "gate", (53.5, mid - 7.5)),
+        (75, "feature EMA $k{=}4$", "projector features", (71.5, mid)),
+    ]
+    for x, text, group, (px, py) in tags:
+        color = GROUPS[group][0]
+        ax.text(x, 3, text, ha="center", va="center", fontsize=6.8, color=INK,
+                bbox=dict(boxstyle="round,pad=0.35", facecolor="white", edgecolor=color, linewidth=1.3))
+        arrow(x, 6.3, px, py - 0.6, color=color)
+        ax.plot(px, py, "o", color=color, markersize=4, zorder=5)
+    fig.tight_layout(pad=0.2)
+    fig.savefig(out, dpi=200)
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--root", type=Path, default=ROOT)
@@ -340,6 +398,7 @@ def main() -> None:
     runs = model_runs["stablevla"]
     gate_premise = args.root / "results/gate_premise_results.txt"
     figures = {
+        "architecture.png": architecture,
         "success_by_step.png": lambda p: success_by_step(runs, p),
         "all_techniques.png": lambda p: all_techniques(runs, p),
         "paired_outcomes.png": lambda p: paired_outcomes(model_runs, p),
