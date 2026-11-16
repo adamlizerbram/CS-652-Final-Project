@@ -24,7 +24,7 @@ CLEAN = "#111111"
 # Configs shown in the figures, one per technique; a config keeps its color in every figure.
 CONFIGS = {
     "": ("baseline", "#2563eb"),
-    "gema-k4": ("gate: EMA k=4", "#f59e0b"),
+    "gema-k4": ("gate: EMA k=4", "#ec4899"),
     "gate-fixed": ("gate: fixed", "#9333ea"),
     "pix-med3": ("pixel: temporal median k=3", "#16a34a"),
     "pix-smed3": ("pixel: spatial median 3×3", "#dc2626"),
