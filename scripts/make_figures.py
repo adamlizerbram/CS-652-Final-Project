@@ -31,7 +31,7 @@ CONFIGS = {
 }
 # Every technique tried, by where it averages; only all_techniques shows all of them.
 GROUPS = {
-    "gate": ("#9333ea", {"gema-k4": "gate: EMA k=4", "gate-fixed": "gate: fixed"}),
+    "gate": ("#9333ea", {"gema-k4": "gate: EMA k=4", "gate-fixed": "gate: fixed", "ib-off": "gate: IB branch off"}),
     "projector features": ("#f59e0b", {"fema-k4": "feature: EMA k=4"}),
     "pixels, over time": ("#16a34a", {"pix-k2": "pixel: temporal mean k=2", "pix-k4": "pixel: temporal mean k=4",
                                      "pix-k4-s8": "pixel: temporal mean k=4, stride 8", "pix-med3": "pixel: temporal median k=3"}),
@@ -44,6 +44,13 @@ GRID = [[("spatial", "clean"), ("long", "clean")],
 COND_LABELS = {"clean": "clean", "impulse_noise-s5": "impulse noise s5", "gaussian_noise-s5": "gaussian noise s5",
                "defocus_blur-s5": "defocus blur s5"}
 MODEL_LABELS = {"stablevla": "StableVLA", "vla-adapter-pro": "VLA-Adapter Pro"}
+PROBE_STAGES = {"encoder": "encoders", "projector": "projector", "llm": "LLM states", "action": "actions"}
+# (label, color, linestyle, filled marker); IB-off shares StableVLA's hue, told apart by dashes and hollow markers.
+PROBE_MODELS = {
+    "vla-adapter-pro": ("VLA-Adapter Pro", "#a16207", "-", True),
+    "stablevla": ("StableVLA", "#2563eb", "-", True),
+    "stablevla-ib-off": ("StableVLA, IB branch off", "#2563eb", "--", False),
+}
 BROKE, FIXED = "#dc2626", "#2563eb"
 SHIFT, WOBBLE = "#2563eb", "#dc2626"
 
@@ -333,6 +340,48 @@ def filter_vs_training(model_runs, out: Path, suite: str = "spatial", cond: str 
     return out
 
 
+def stage_distortion(path: Path, out: Path, cond: str = "impulse_noise-s5"):
+    if not path.exists():
+        return None
+    vals: dict[tuple, list[float]] = {}
+    with open(path) as f:
+        for r in csv.DictReader(f):
+            if r["condition"] == cond:
+                vals.setdefault((r["model"], r["suite"], r["stage"]), []).append(float(r["scene"]))
+    rng = np.random.default_rng(0)
+    fig, axes = plt.subplots(1, 2, figsize=(6, 2.6), sharey=True)
+    x = np.arange(len(PROBE_STAGES))
+    top = 0.0
+    for ax, suite in zip(axes, ("spatial", "long")):
+        ax.axhline(1, color=MUTED, linewidth=0.75, linestyle=":")
+        for i, (model, (label, color, ls, filled)) in enumerate(PROBE_MODELS.items()):
+            if not all((model, suite, s) in vals for s in PROBE_STAGES):
+                continue
+            med, lo, hi = [], [], []
+            for s in PROBE_STAGES:
+                v = np.array(vals[(model, suite, s)])
+                boot = np.median(rng.choice(v, (2000, len(v))), axis=1)
+                med.append(np.median(v))
+                lo.append(np.percentile(boot, 2.5))
+                hi.append(np.percentile(boot, 97.5))
+            med = np.array(med)
+            top = max(top, *hi)
+            ax.errorbar(x + (i - 1) * 0.09, med, yerr=[med - lo, np.array(hi) - med], color=color, linestyle=ls,
+                        linewidth=2, marker="o", markersize=5, markerfacecolor=color if filled else "white",
+                        markeredgewidth=1.5, elinewidth=1, capsize=0, label=label)
+        ax.set_xticks(x, list(PROBE_STAGES.values()))
+        style(ax, "y")
+        ax.tick_params(labelsize=8.5)
+        title(ax, suite, cond, size=9.5)
+    axes[0].set_ylim(0, top * 1.05)
+    axes[0].set_ylabel("distortion / scene change", fontsize=9, color=MUTED)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=3, frameon=False, fontsize=8.5)
+    fig.tight_layout(rect=(0, 0, 1, 0.88))
+    fig.savefig(out, dpi=200)
+    return out
+
+
 def architecture(out: Path):
     from matplotlib.patches import FancyBboxPatch
 
@@ -353,7 +402,7 @@ def architecture(out: Path):
     mid = 21
     box(0, mid - 5, 11, 10, "camera\nframes\n(3rd-person\n+ wrist)", size=7)
     box(14, mid - 4, 10, 8, "corruption\n$c(o_t;\\xi_t)$", edge=MUTED, dashed=True)
-    box(28, mid - 5, 12, 10, "DINOv2\n+ SigLIP\n(frozen)")
+    box(28, mid - 5, 12, 10, "DINOv2\n+ SigLIP\n(LoRA-tuned)", size=7)
     ax.add_patch(FancyBboxPatch((44, mid - 9.5), 26, 19, boxstyle="round,pad=0,rounding_size=1.2", linewidth=1,
                                 edgecolor=INK, facecolor="#f6f8fa"))
     ax.text(57, mid + 11, "projector (IB-Adapter)", ha="center", va="bottom", fontsize=7.5, color=INK, weight="bold")
@@ -377,7 +426,7 @@ def architecture(out: Path):
     tags = [  # (tag center x, tag text, group, point it attaches to)
         (12, "temporal mean $k{=}2,4$ (stride 1, 8)\ntemporal median $k{=}3$", "pixels, over time", (25.5, mid)),
         (33, "spatial median\n$3{\\times}3$", "pixels, single frame", (26.5, mid)),
-        (53.5, "gate EMA $k{=}4$\nfixed gate", "gate", (53.5, mid - 7.5)),
+        (53.5, "gate EMA $k{=}4$, fixed gate\nIB branch off ($\\lambda{=}0$)", "gate", (53.5, mid - 7.5)),
         (75, "feature EMA $k{=}4$", "projector features", (71.5, mid)),
     ]
     for x, text, group, (px, py) in tags:
@@ -409,6 +458,7 @@ def main() -> None:
         "filter_vs_training.png": lambda p: filter_vs_training(model_runs, p),
         "gate_error_split.png": lambda p: gate_error_split(gate_premise, p),
         "gate_error_vs_success.png": lambda p: gate_error_vs_success(runs, gate_premise, p),
+        "stage_distortion.png": lambda p: stage_distortion(args.root / "results/probe/stage_distortion.csv", p),
     }
     for name, make in figures.items():
         written = make(args.out / name)
