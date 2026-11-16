@@ -139,6 +139,7 @@ class GenerateConfig:
     gate_save_full_episodes: int = 2                 # Also save full per-call gates for the first N episodes
     gate_ema_k: int = 0                              # EMA span k (model calls) on the IB gate; 0 or 1 = off
     gate_fixed: str = ""                             # .npz from scripts/mean_gate.py; replaces the IB gate at every call
+    ib_off: bool = False                             # Zero the IB branch's weight tanh(lambda), leaving the MLP branch
     feature_ema_k: int = 0                           # EMA span k (model calls) on the projector output; 0 or 1 = off
     pixel_smooth_k: int = 0                          # Mean of the last k corrupted frames per camera; 0 or 1 = off
     pixel_smooth_stride: int = 1                     # Env steps between averaged frames (8 = frames at model calls)
@@ -198,6 +199,12 @@ def initialize_model(cfg: GenerateConfig):
         check_unnorm_key(cfg, model)
 
     return model, action_head, proprio_projector, noisy_action_projector, processor
+
+
+def disable_ib_branch(model) -> None:
+    if not hasattr(model.projector, "fan_block"):
+        raise ValueError("--ib_off needs a model with an IB branch (StableVLA)")
+    model.projector.gate.zero_()
 
 
 def check_unnorm_key(cfg: GenerateConfig, model) -> None:
@@ -570,6 +577,8 @@ def eval_libero(cfg: GenerateConfig) -> float:
 
     # Initialize model and components
     model, action_head, proprio_projector, noisy_action_projector, processor = initialize_model(cfg)
+    if cfg.ib_off:
+        disable_ib_branch(model)
 
     # for name, param in model.named_parameters():
     #     if 'action_queries' in name: 
@@ -593,6 +602,7 @@ def eval_libero(cfg: GenerateConfig) -> float:
     if cfg.gate_stats:
         log_message(f"Gate stats: {'on' if gate_recorder else 'off (model has no IB gate)'}", log_file)
     log_message(f"Fixed gate: {cfg.gate_fixed or 'off'}", log_file)
+    log_message(f"IB branch: {'off (tanh(lambda) = 0)' if cfg.ib_off else 'on'}", log_file)
     log_message(f"Gate EMA: {f'k={cfg.gate_ema_k}, alpha={gate_ema.alpha:.3f}' if gate_ema else 'off'}", log_file)
     feature_ema = TemporalEMA(cfg.feature_ema_k) if cfg.feature_ema_k > 1 else None
     if feature_ema is not None:
