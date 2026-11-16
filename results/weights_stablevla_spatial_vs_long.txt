@@ -1,0 +1,11 @@
+A = checkpoints/stablevla/spatial
+B = checkpoints/stablevla/long
+
+group                                            params  rel diff  identical  only A  only B  shape
+action_head                                 217,864,223  7.16e-02   74/560         0       0      0
+action_queries                                   57,344  2.36e-01    0/1           0       0      0
+language_model                              494,032,768  1.07e-01  122/290         0       0      0
+projector                                    37,540,625  2.92e-01   14/22          0       0      0
+proprio_projector                               811,776  3.01e-01    0/4           0       0      0
+vision_backbone.featurizer                  303,230,976  9.77e-02  250/343         0       0      0
+vision_backbone.fused_featurizer            427,680,704  7.39e-02  237/342         0       0      0

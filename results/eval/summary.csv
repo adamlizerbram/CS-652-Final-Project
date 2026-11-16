@@ -10,6 +10,7 @@ stablevla,spatial,clean,2,gate,20,20,1.0000,0.0000
 stablevla,spatial,clean,20,,200,196,0.9800,0.0099
 stablevla,spatial,clean,20,gate-fixed,200,197,0.9850,0.0086
 stablevla,spatial,clean,20,gema-k4,200,197,0.9850,0.0086
+stablevla,spatial,clean,20,ib-off,200,196,0.9800,0.0099
 stablevla,spatial,clean,20,pix-k2,200,196,0.9800,0.0099
 stablevla,spatial,clean,20,pix-k4,200,181,0.9050,0.0207
 stablevla,spatial,clean,20,pix-med3,200,187,0.9350,0.0174
@@ -30,6 +31,7 @@ stablevla,spatial,impulse_noise-s5,20,,200,161,0.8050,0.0280
 stablevla,spatial,impulse_noise-s5,20,fema-k4,200,11,0.0550,0.0161
 stablevla,spatial,impulse_noise-s5,20,gate-fixed,200,157,0.7850,0.0290
 stablevla,spatial,impulse_noise-s5,20,gema-k4,200,156,0.7800,0.0293
+stablevla,spatial,impulse_noise-s5,20,ib-off,200,165,0.8250,0.0269
 stablevla,spatial,impulse_noise-s5,20,pix-k2,200,165,0.8250,0.0269
 stablevla,spatial,impulse_noise-s5,20,pix-k4,200,139,0.6950,0.0326
 stablevla,spatial,impulse_noise-s5,20,pix-k4-s8,200,1,0.0050,0.0050
