@@ -56,7 +56,7 @@ from experiments.robot.robot_utils import (
     set_seed_everywhere,
 )
 from prismatic.util.temporal_gate import FixedGate, GateRecorder, attach_gate_hook, chain_gate_hooks
-from prismatic.util.temporal_smoothing import FrameWindow, SpatialMedian, TemporalEMA
+from prismatic.util.temporal_smoothing import FrameWindow, GaussianBlur, SpatialMedian, TemporalEMA
 from prismatic.vla.constants import NUM_ACTIONS_CHUNK
 
 
@@ -145,6 +145,7 @@ class GenerateConfig:
     pixel_smooth_stride: int = 1                     # Env steps between averaged frames (8 = frames at model calls)
     pixel_smooth_mode: str = "mean"                  # "mean" or "median" over the window
     pixel_spatial_median: int = 0                    # Per-frame k x k median per channel (no temporal window); 0 or 1 = off
+    pixel_gaussian_blur: float = 0.0                 # Per-frame Gaussian blur sigma in pixels, per channel; 0 = off
     episodes: str = ""                               # Only these "task:episode" pairs, e.g. "5:1,9:2" (video reruns)
 
 
@@ -166,7 +167,8 @@ def validate_config(cfg: GenerateConfig) -> None:
 
     # Validate task suite
     assert cfg.task_suite_name in [suite.value for suite in TaskSuite], f"Invalid task suite: {cfg.task_suite_name}"
-    assert not (cfg.pixel_smooth_k > 1 and cfg.pixel_spatial_median > 1), "Use --pixel_smooth_k or --pixel_spatial_median, not both"
+    pixel_filters = [cfg.pixel_smooth_k > 1, cfg.pixel_spatial_median > 1, cfg.pixel_gaussian_blur > 0]
+    assert sum(pixel_filters) <= 1, "Use at most one of --pixel_smooth_k, --pixel_spatial_median, --pixel_gaussian_blur"
 
 
 
@@ -374,6 +376,7 @@ def run_episode(
     frame_window = (
         FrameWindow(cfg.pixel_smooth_k, cfg.pixel_smooth_stride, cfg.pixel_smooth_mode) if cfg.pixel_smooth_k > 1
         else SpatialMedian(cfg.pixel_spatial_median) if cfg.pixel_spatial_median > 1
+        else GaussianBlur(cfg.pixel_gaussian_blur) if cfg.pixel_gaussian_blur > 0
         else None
     )
 
@@ -610,6 +613,7 @@ def eval_libero(cfg: GenerateConfig) -> float:
     log_message(f"Feature EMA: {f'k={cfg.feature_ema_k}, alpha={feature_ema.alpha:.3f}' if feature_ema else 'off'}", log_file)
     log_message(f"Pixel smoothing: {f'{cfg.pixel_smooth_mode} k={cfg.pixel_smooth_k}, stride={cfg.pixel_smooth_stride}' if cfg.pixel_smooth_k > 1 else 'off'}", log_file)
     log_message(f"Pixel spatial median: {f'{cfg.pixel_spatial_median}x{cfg.pixel_spatial_median}' if cfg.pixel_spatial_median > 1 else 'off'}", log_file)
+    log_message(f"Pixel Gaussian blur: {f'sigma={cfg.pixel_gaussian_blur}' if cfg.pixel_gaussian_blur > 0 else 'off'}", log_file)
 
     # Initialize LIBERO task suite
     benchmark_dict = benchmark.get_benchmark_dict()

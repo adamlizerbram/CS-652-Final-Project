@@ -4,7 +4,7 @@ from collections import defaultdict, deque
 
 import numpy as np
 import torch
-from scipy.ndimage import median_filter
+from scipy.ndimage import gaussian_filter, median_filter
 
 
 class TemporalEMA:
@@ -49,3 +49,13 @@ class SpatialMedian:
 
     def __call__(self, camera: str, img: np.ndarray) -> np.ndarray:
         return median_filter(img, size=self.size)
+
+
+class GaussianBlur:
+    """Per-frame Gaussian blur per channel: the spatial denoiser for gaussian_noise, as SpatialMedian is for impulse."""
+
+    def __init__(self, sigma: float):
+        self.sigma = (sigma, sigma, 0)
+
+    def __call__(self, camera: str, img: np.ndarray) -> np.ndarray:
+        return np.rint(gaussian_filter(img.astype(np.float32), self.sigma)).astype(np.uint8)
