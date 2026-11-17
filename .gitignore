@@ -53,5 +53,8 @@ MUJOCO_LOG.TXT
 *.synctex.gz
 *.toc
 
+# Paper source (kept on Overleaf)
+/CS_652_Final_Project/
+
 # OS
 .DS_Store

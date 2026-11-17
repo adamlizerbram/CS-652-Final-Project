@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run after every container start: apt packages live outside /home/jovyan and are lost on restart.
+# System packages for MuJoCo rendering (Debian/Ubuntu). In a container that resets on restart, rerun after each start.
 set -euo pipefail
 sudo apt-get update -qq
 sudo apt-get install -y -qq \

@@ -1,5 +1,5 @@
-# Source from ~/.bashrc on VERNE. Only /home/jovyan persists across container restarts.
-export PROJECT_ROOT="$HOME/CS-652-Final-Project"
+# Source from ~/.bashrc in every shell.
+export PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export MUJOCO_GL=egl
 export PYOPENGL_PLATFORM=egl
 # Caches go to /tmp so they don't eat the 80 GB home quota.

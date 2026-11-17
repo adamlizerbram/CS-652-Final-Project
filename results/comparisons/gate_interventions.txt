@@ -1,0 +1,64 @@
+
+== stablevla_spatial_impulse_noise-s5_n20_gema-k4  vs  stablevla_spatial_impulse_noise-s5_n20  (200 paired episodes)
+   success  base 80.5%  variant 78.0%  diff -2.5%
+   McNemar  base-only 18, variant-only 13, exact p = 0.473
+   steps    both succeed 143, variant - base mean +2.5, median +1.0
+   base     V 1.71e-02  O 0.4754
+   variant  V 2.06e-03  O 0.4754
+   per task 0:20/20  1:16/15  2:19/20  3:20/18  4:13/13  5:5/5  6:20/19  7:18/15  8:18/18  9:12/13
+
+== stablevla_spatial_clean_n20_gema-k4  vs  stablevla_spatial_clean_n20  (200 paired episodes)
+   success  base 98.0%  variant 98.5%  diff +0.5%
+   McNemar  base-only 0, variant-only 1, exact p = 1
+   steps    both succeed 196, variant - base mean -0.2, median +0.0
+   base     V 1.23e-02  O 0.4748
+   variant  V 1.63e-03  O 0.4748
+   per task 0:20/20  1:20/20  2:20/20  3:20/20  4:16/17  5:20/20  6:20/20  7:20/20  8:20/20  9:20/20
+
+== stablevla_spatial_defocus_blur-s5_n20_gema-k4  vs  stablevla_spatial_defocus_blur-s5_n20  (200 paired episodes)
+   success  base 68.0%  variant 66.0%  diff -2.0%
+   McNemar  base-only 20, variant-only 16, exact p = 0.618
+   steps    both succeed 116, variant - base mean +0.8, median +0.0
+   base     V 1.31e-02  O 0.4751
+   variant  V 1.69e-03  O 0.4751
+   per task 0:16/17  1:14/14  2:20/20  3:20/20  4:13/15  5:7/1  6:6/7  7:19/19  8:7/7  9:14/12
+
+== stablevla_spatial_impulse_noise-s5_n20_gate-fixed  vs  stablevla_spatial_impulse_noise-s5_n20  (200 paired episodes)
+   success  base 80.5%  variant 78.5%  diff -2.0%
+   McNemar  base-only 18, variant-only 14, exact p = 0.597
+   steps    both succeed 143, variant - base mean +1.0, median +0.0
+   base     V 1.71e-02  O 0.4754
+   variant  V 0.00e+00  O 0.4748
+   per task 0:20/19  1:16/13  2:19/20  3:20/19  4:13/13  5:5/6  6:20/19  7:18/16  8:18/18  9:12/14
+
+== stablevla_spatial_clean_n20_gate-fixed  vs  stablevla_spatial_clean_n20  (200 paired episodes)
+   success  base 98.0%  variant 98.5%  diff +0.5%
+   McNemar  base-only 1, variant-only 2, exact p = 1
+   steps    both succeed 195, variant - base mean -0.0, median +0.0
+   base     V 1.23e-02  O 0.4748
+   variant  V 0.00e+00  O 0.4748
+   per task 0:20/20  1:20/20  2:20/20  3:20/20  4:16/18  5:20/20  6:20/20  7:20/20  8:20/19  9:20/20
+
+== stablevla_spatial_defocus_blur-s5_n20_gate-fixed  vs  stablevla_spatial_defocus_blur-s5_n20  (200 paired episodes)
+   success  base 68.0%  variant 69.5%  diff +1.5%
+   McNemar  base-only 16, variant-only 19, exact p = 0.736
+   steps    both succeed 120, variant - base mean +1.3, median +0.0
+   base     V 1.31e-02  O 0.4751
+   variant  V 0.00e+00  O 0.4748
+   per task 0:16/14  1:14/15  2:20/19  3:20/19  4:13/14  5:7/6  6:6/7  7:19/20  8:7/9  9:14/16
+
+== stablevla_spatial_impulse_noise-s5_n20_ib-off  vs  stablevla_spatial_impulse_noise-s5_n20  (200 paired episodes)
+   success  base 80.5%  variant 82.5%  diff +2.0%
+   McNemar  base-only 15, variant-only 19, exact p = 0.608
+   steps    both succeed 146, variant - base mean +1.6, median +0.0
+   base     V 1.71e-02  O 0.4754
+   variant  V 1.74e-02  O 0.4754
+   per task 0:20/20  1:16/15  2:19/19  3:20/20  4:13/17  5:5/8  6:20/17  7:18/14  8:18/19  9:12/16
+
+== stablevla_spatial_clean_n20_ib-off  vs  stablevla_spatial_clean_n20  (200 paired episodes)
+   success  base 98.0%  variant 98.0%  diff +0.0%
+   McNemar  base-only 2, variant-only 2, exact p = 1
+   steps    both succeed 194, variant - base mean -0.1, median +0.0
+   base     V 1.23e-02  O 0.4748
+   variant  V 1.25e-02  O 0.4748
+   per task 0:20/20  1:20/20  2:20/20  3:20/19  4:16/18  5:20/20  6:20/20  7:20/19  8:20/20  9:20/20

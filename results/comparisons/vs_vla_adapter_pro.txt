@@ -1,0 +1,32 @@
+
+== vla-adapter-pro_spatial_impulse_noise-s5_n20_pix-smed3  vs  vla-adapter-pro_spatial_impulse_noise-s5_n20  (200 paired episodes)
+   success  base 36.5%  variant 96.5%  diff +60.0%
+   McNemar  base-only 2, variant-only 122, exact p = 7.29e-34
+   steps    both succeed 71, variant - base mean -14.2, median -7.0
+   base     no gate stats
+   variant  no gate stats
+   per task 0:6/19  1:15/19  2:12/20  3:10/20  4:3/19  5:5/20  6:4/20  7:11/17  8:2/20  9:5/19
+
+== vla-adapter-pro_spatial_impulse_noise-s5_n20_pix-smed3  vs  vla-adapter-pro_spatial_clean_n50  (200 paired episodes)
+   success  base 99.5%  variant 96.5%  diff -3.0%
+   McNemar  base-only 7, variant-only 1, exact p = 0.0703
+   steps    both succeed 192, variant - base mean +0.4, median +1.0
+   base     no gate stats
+   variant  no gate stats
+   per task 0:20/19  1:20/19  2:20/20  3:20/20  4:20/19  5:19/20  6:20/20  7:20/17  8:20/20  9:20/19
+
+== vla-adapter-pro_spatial_impulse_noise-s5_n20_pix-smed3  vs  stablevla_spatial_impulse_noise-s5_n20_pix-smed3  (200 paired episodes)
+   success  base 98.5%  variant 96.5%  diff -2.0%
+   McNemar  base-only 7, variant-only 3, exact p = 0.344
+   steps    both succeed 190, variant - base mean -0.9, median -1.0
+   base     V 1.42e-02  O 0.4750
+   variant  no gate stats
+   per task 0:20/19  1:20/19  2:20/20  3:19/20  4:19/19  5:19/20  6:20/20  7:20/17  8:20/20  9:20/19
+
+== stablevla_spatial_impulse_noise-s5_n20_ib-off  vs  vla-adapter-pro_spatial_impulse_noise-s5_n20  (200 paired episodes)
+   success  base 36.5%  variant 82.5%  diff +46.0%
+   McNemar  base-only 13, variant-only 105, exact p = 4.76e-19
+   steps    both succeed 60, variant - base mean -6.7, median +3.0
+   base     no gate stats
+   variant  V 1.74e-02  O 0.4754
+   per task 0:6/20  1:15/15  2:12/19  3:10/20  4:3/17  5:5/8  6:4/17  7:11/14  8:2/19  9:5/16

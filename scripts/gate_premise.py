@@ -1,4 +1,4 @@
-"""Split StableVLA's corrupted-gate error into a fixed shift and per-call flicker (project_plan.md Step 5).
+"""Split StableVLA's corrupted-gate error into a fixed shift and per-call flicker.
 
 wobble ~ (V_corrupt - V_clean) / 2, paired by episode; E0 = shift^2 + wobble on the first call, where both runs see one scene.
 """

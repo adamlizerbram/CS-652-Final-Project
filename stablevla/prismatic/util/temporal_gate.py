@@ -1,4 +1,4 @@
-"""Hooks on the IB gate sigmoid(G) in EfficientChannelAttention (project_plan.md Steps 5-6); smoothing lives in temporal_smoothing.py."""
+"""Hooks on the IB gate sigmoid(G) in EfficientChannelAttention; smoothing lives in temporal_smoothing.py."""
 
 import json
 import math

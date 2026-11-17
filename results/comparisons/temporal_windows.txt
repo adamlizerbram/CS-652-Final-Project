@@ -1,0 +1,96 @@
+
+== stablevla_spatial_impulse_noise-s5_n20_fema-k4  vs  stablevla_spatial_impulse_noise-s5_n20  (200 paired episodes)
+   success  base 80.5%  variant 5.5%  diff -75.0%
+   McNemar  base-only 150, variant-only 0, exact p = 1.4e-45
+   steps    both succeed 11, variant - base mean +53.5, median +51.0
+   base     V 1.71e-02  O 0.4754
+   variant  V 1.56e-02  O 0.4755
+   per task 0:20/0  1:16/0  2:19/1  3:20/1  4:13/0  5:5/0  6:20/5  7:18/0  8:18/4  9:12/0
+
+== stablevla_spatial_impulse_noise-s5_n20_pix-k2  vs  stablevla_spatial_impulse_noise-s5_n20  (200 paired episodes)
+   success  base 80.5%  variant 82.5%  diff +2.0%
+   McNemar  base-only 15, variant-only 19, exact p = 0.608
+   steps    both succeed 146, variant - base mean +0.9, median +2.0
+   base     V 1.71e-02  O 0.4754
+   variant  V 1.69e-02  O 0.4753
+   per task 0:20/17  1:16/12  2:19/20  3:20/20  4:13/17  5:5/12  6:20/20  7:18/20  8:18/19  9:12/8
+
+== stablevla_spatial_impulse_noise-s5_n20_pix-k4  vs  stablevla_spatial_impulse_noise-s5_n20  (200 paired episodes)
+   success  base 80.5%  variant 69.5%  diff -11.0%
+   McNemar  base-only 41, variant-only 19, exact p = 0.00622
+   steps    both succeed 120, variant - base mean +14.2, median +11.0
+   base     V 1.71e-02  O 0.4754
+   variant  V 1.68e-02  O 0.4753
+   per task 0:20/14  1:16/14  2:19/19  3:20/20  4:13/5  5:5/14  6:20/19  7:18/16  8:18/18  9:12/0
+
+== stablevla_spatial_impulse_noise-s5_n20_pix-k4-s8  vs  stablevla_spatial_impulse_noise-s5_n20  (200 paired episodes)
+   success  base 80.5%  variant 0.5%  diff -80.0%
+   McNemar  base-only 160, variant-only 0, exact p = 1.37e-48
+   steps    both succeed 1, variant - base mean +117.0, median +117.0
+   base     V 1.71e-02  O 0.4754
+   variant  V 1.44e-02  O 0.4756
+   per task 0:20/1  1:16/0  2:19/0  3:20/0  4:13/0  5:5/0  6:20/0  7:18/0  8:18/0  9:12/0
+
+== stablevla_spatial_impulse_noise-s5_n20_pix-k4-s8  vs  stablevla_spatial_impulse_noise-s5_n20_pix-k4  (200 paired episodes)
+   success  base 69.5%  variant 0.5%  diff -69.0%
+   McNemar  base-only 138, variant-only 0, exact p = 5.74e-42
+   steps    both succeed 1, variant - base mean +104.0, median +104.0
+   base     V 1.68e-02  O 0.4753
+   variant  V 1.44e-02  O 0.4756
+   per task 0:14/1  1:14/0  2:19/0  3:20/0  4:5/0  5:14/0  6:19/0  7:16/0  8:18/0  9:0/0
+
+== stablevla_spatial_impulse_noise-s5_n20_pix-med3  vs  stablevla_spatial_impulse_noise-s5_n20  (200 paired episodes)
+   success  base 80.5%  variant 86.5%  diff +6.0%
+   McNemar  base-only 15, variant-only 27, exact p = 0.0884
+   steps    both succeed 146, variant - base mean +7.0, median +5.0
+   base     V 1.71e-02  O 0.4754
+   variant  V 1.60e-02  O 0.4752
+   per task 0:20/14  1:16/16  2:19/20  3:20/20  4:13/17  5:5/16  6:20/19  7:18/20  8:18/20  9:12/11
+
+== stablevla_spatial_impulse_noise-s5_n20_pix-med3  vs  stablevla_spatial_impulse_noise-s5_n20_pix-k2  (200 paired episodes)
+   success  base 82.5%  variant 86.5%  diff +4.0%
+   McNemar  base-only 11, variant-only 19, exact p = 0.2
+   steps    both succeed 154, variant - base mean +4.3, median +3.0
+   base     V 1.69e-02  O 0.4753
+   variant  V 1.60e-02  O 0.4752
+   per task 0:17/14  1:12/16  2:20/20  3:20/20  4:17/17  5:12/16  6:20/19  7:20/20  8:19/20  9:8/11
+
+== stablevla_spatial_clean_n20_pix-k2  vs  stablevla_spatial_clean_n20  (200 paired episodes)
+   success  base 98.0%  variant 98.0%  diff +0.0%
+   McNemar  base-only 0, variant-only 0, exact p = 1
+   steps    both succeed 196, variant - base mean +2.8, median +3.0
+   base     V 1.23e-02  O 0.4748
+   variant  V 1.24e-02  O 0.4748
+   per task 0:20/20  1:20/20  2:20/20  3:20/20  4:16/16  5:20/20  6:20/20  7:20/20  8:20/20  9:20/20
+
+== stablevla_spatial_clean_n20_pix-k4  vs  stablevla_spatial_clean_n20  (200 paired episodes)
+   success  base 98.0%  variant 90.5%  diff -7.5%
+   McNemar  base-only 16, variant-only 1, exact p = 0.000275
+   steps    both succeed 180, variant - base mean +14.1, median +9.0
+   base     V 1.23e-02  O 0.4748
+   variant  V 1.19e-02  O 0.4748
+   per task 0:20/17  1:20/16  2:20/20  3:20/19  4:16/15  5:20/16  6:20/20  7:20/19  8:20/19  9:20/20
+
+== stablevla_spatial_clean_n20_pix-med3  vs  stablevla_spatial_clean_n20  (200 paired episodes)
+   success  base 98.0%  variant 93.5%  diff -4.5%
+   McNemar  base-only 9, variant-only 0, exact p = 0.00391
+   steps    both succeed 187, variant - base mean +10.1, median +7.0
+   base     V 1.23e-02  O 0.4748
+   variant  V 1.23e-02  O 0.4748
+   per task 0:20/18  1:20/16  2:20/20  3:20/20  4:16/16  5:20/17  6:20/20  7:20/20  8:20/20  9:20/20
+
+== stablevla_spatial_defocus_blur-s5_n20_pix-k2  vs  stablevla_spatial_defocus_blur-s5_n20  (200 paired episodes)
+   success  base 68.0%  variant 67.5%  diff -0.5%
+   McNemar  base-only 25, variant-only 24, exact p = 1
+   steps    both succeed 111, variant - base mean +4.5, median +3.0
+   base     V 1.31e-02  O 0.4751
+   variant  V 1.31e-02  O 0.4751
+   per task 0:16/13  1:14/17  2:20/20  3:20/18  4:13/15  5:7/3  6:6/15  7:19/19  8:7/6  9:14/9
+
+== stablevla_spatial_defocus_blur-s5_n20_pix-med3  vs  stablevla_spatial_defocus_blur-s5_n20  (200 paired episodes)
+   success  base 68.0%  variant 67.0%  diff -1.0%
+   McNemar  base-only 29, variant-only 27, exact p = 0.894
+   steps    both succeed 107, variant - base mean +5.2, median +6.0
+   base     V 1.31e-02  O 0.4751
+   variant  V 1.30e-02  O 0.4751
+   per task 0:16/14  1:14/17  2:20/20  3:20/19  4:13/11  5:7/0  6:6/14  7:19/20  8:7/4  9:14/15
