@@ -12,7 +12,7 @@ Results per step of [project_plan.md](project_plan.md), which holds the plan, sc
 6. **Temporal filtering helps only as denoising.** Temporal median k = 3 gains +6.0 on Spatial impulse (n.s.) and +23.5 on Long (p = 9e-8); a single-frame 3×3 spatial median, with no lag, beats it by +12.0 and +37.0 and reaches clean success on both suites (Spatial 80.5 → 98.5, Long 33.0 → 93.5) at no clean cost (Step 7, Round C and Long).
 7. No temporal method has a horizon-specific benefit: temporal median recovers the same share of the impulse headroom on Long (39%) as on Spatial (34%) ([analysis.md](analysis.md)).
 8. Nothing tested helps fixed corruption: on defocus_blur, every pixel filter and gate-side config lands within −3.5 to +1.5 (all n.s.). Defocus is the remaining s5 gap (68.0 vs. 98.0 clean).
-9. **The spatial median is an impulse-noise fix, not a general denoiser.** On Spatial gaussian_noise s5 it is null (74.5 → 73.5, p = 0.88); the 23.5-point gaussian gap stays (Step 7, extra runs).
+9. **The spatial median is an impulse-noise fix, not a general denoiser.** On Spatial gaussian_noise s5 it is null (74.5 → 73.5, p = 0.88); the 23.5-point gaussian gap stays (Step 7, extra runs). The matched filter, a σ = 2 Gaussian blur, is null too (75.5, p = 0.89; clean 96.5, p = 0.38): clipping leaves a fixed ≈ 23% contrast loss that no denoiser removes (Step 7, gaussian blur).
 10. **Once impulse noise is filtered, StableVLA's training adds nothing.** The same 3×3 median lifts VLA-Adapter Pro from 36.5 to 96.5 on Spatial impulse (p = 7e-34), not different from StableVLA + median at 98.5 (7 / 3 discordant, p = 0.34). StableVLA's 44-point lead over VLA-Adapter Pro there is matched by a free, training-free filter. Tested on Spatial impulse only (Step 7, extra runs).
 
 ## Results table
@@ -28,6 +28,7 @@ Success rate (%), StableVLA unless noted, severity 5. Δ and p are paired agains
 | Spatial | clean | gate-fixed | 98.5 | +0.5 | 1 / 2 | 1.0 |
 | Spatial | clean | pix-med3 | 93.5 | −4.5 | 9 / 0 | 0.004 |
 | Spatial | clean | pix-smed3 | 98.5 | +0.5 | 0 / 1 | 1.0 |
+| Spatial | clean | pix-gblur2 | 96.5 | −1.5 | 4 / 1 | 0.38 |
 | Spatial | impulse_noise | baseline | 80.5 | | | |
 | Spatial | impulse_noise | gema-k4 | 78.0 | −2.5 | 18 / 13 | 0.47 |
 | Spatial | impulse_noise | pix-k2 | 82.5 | +2.0 | 15 / 19 | 0.61 |
@@ -41,6 +42,7 @@ Success rate (%), StableVLA unless noted, severity 5. Δ and p are paired agains
 | Spatial | impulse_noise | VLA-Adapter Pro + pix-smed3 | 96.5 | +60.0 | 2 / 122 | 7e-34 |
 | Spatial | gaussian_noise | baseline | 74.5 | | | |
 | Spatial | gaussian_noise | pix-smed3 | 73.5 | −1.0 | 22 / 20 | 0.88 |
+| Spatial | gaussian_noise | pix-gblur2 | 75.5 | +1.0 | 26 / 28 | 0.89 |
 | Spatial | defocus_blur | baseline | 68.0 | | | |
 | Spatial | defocus_blur | pix-k2 | 67.5 | −0.5 | 25 / 24 | 1.0 |
 | Spatial | defocus_blur | gema-k4 | 66.0 | −2.0 | 20 / 16 | 0.62 |
@@ -57,7 +59,7 @@ Success rate (%), StableVLA unless noted, severity 5. Δ and p are paired agains
 
 Long clean baseline: the n50 run's episodes 0–19 per task (deterministic, Step 4).
 
-**Reading p:** McNemar's test looks only at discordant episodes, where exactly one of the two runs succeeds. With no real difference, each discordant episode is a coin flip between the two runs. p is the chance of a split at least as lopsided as the observed one under that coin flip. p = 0.61 (15 vs. 19) means such a split is common by chance. p = 0.006 (41 vs. 19) means it is rare. The table's 25 variant comparisons plus smed3 vs. med3 on both suites and StableVLA vs. VLA-Adapter Pro under smed3 make 28; a Bonferroni threshold of 0.05 / 28 = 0.0018 passes the two collapses, pix-k4 clean, all three pix-smed3 impulse gains, Long pix-med3, and both smed3-vs-med3 comparisons. pix-med3 clean (0.004) and pix-k4 impulse (0.006) miss it; see [analysis.md](analysis.md).
+**Reading p:** McNemar's test looks only at discordant episodes, where exactly one of the two runs succeeds. With no real difference, each discordant episode is a coin flip between the two runs. p is the chance of a split at least as lopsided as the observed one under that coin flip. p = 0.61 (15 vs. 19) means such a split is common by chance. p = 0.006 (41 vs. 19) means it is rare. The table's 27 variant comparisons plus smed3 vs. med3 on both suites and StableVLA vs. VLA-Adapter Pro under smed3 make 30; a Bonferroni threshold of 0.05 / 30 = 0.0017 passes the two collapses, pix-k4 clean, all three pix-smed3 impulse gains, Long pix-med3, and both smed3-vs-med3 comparisons. pix-med3 clean (0.004) and pix-k4 impulse (0.006) miss it; see [analysis.md](analysis.md).
 
 ---
 
@@ -240,6 +242,10 @@ pix-smed3 vs. pix-med3 on impulse_noise: +37.0 (6 / 80, p = 1e-17).
 - Not tested: whether StableVLA's training matters where no filter works. Unfiltered, the paper has StableVLA ahead on Spatial s5 gaussian noise (74.0 vs. 32.4) and defocus (65.0 vs. 6.6) (Tables 6–7).
 
 ---
+
+**Gaussian blur (2026-11-17, Spatial, n = 200 paired, `--pixel_gaussian_blur 2.0`):** the matched filter for gaussian_noise, picked offline as the best PSNR among Gaussian blur σ ∈ {1, 1.5, 2, 3}, 3×3/5×5 median, NL-means and bilateral (σ = 2: 10.5 → 21.4 dB on 6 decoded rollout frames). gaussian_noise-s5 75.5 vs. 74.5 (26 / 28, p = 0.89); clean 96.5 vs. 98.0 (4 / 1, p = 0.38), slowdown +2 steps.
+- **Why it's null:** imagecorruptions adds σ = 0.38 noise then clips to [0, 1], pulling dark pixels up (+25 levels for clean < 0.2) and bright ones down. The noise-averaged frame keeps 77% of clean contrast (std 54.6 → 42.3 levels), and this loss is deterministic. After the blur, 64% of the remaining noise error is fixed across 32 draws, vs. 6% after smed3 on impulse. Gaussian s5 is effectively a fixed corruption once denoised, like defocus.
+- Offline only, on mp4-decoded frames; gate E0 not computed (logs stayed on VERNE).
 
 ## StableVLA paper: claims vs. our measurements
 

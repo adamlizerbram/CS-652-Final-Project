@@ -28,6 +28,7 @@ CONFIGS = {
     "gate-fixed": ("gate: fixed", "#9333ea"),
     "pix-med3": ("pixel: temporal median k=3", "#16a34a"),
     "pix-smed3": ("pixel: spatial median 3×3", "#dc2626"),
+    "pix-gblur2": ("pixel: Gaussian blur σ=2", "#ea580c"),
 }
 # Every technique tried, by where it averages; only all_techniques shows all of them.
 GROUPS = {
@@ -35,7 +36,7 @@ GROUPS = {
     "projector features": ("#f59e0b", {"fema-k4": "feature: EMA k=4"}),
     "pixels, over time": ("#16a34a", {"pix-k2": "pixel: temporal mean k=2", "pix-k4": "pixel: temporal mean k=4",
                                      "pix-k4-s8": "pixel: temporal mean k=4, stride 8", "pix-med3": "pixel: temporal median k=3"}),
-    "pixels, single frame": ("#dc2626", {"pix-smed3": "pixel: spatial median 3×3"}),
+    "pixels, single frame": ("#dc2626", {"pix-smed3": "pixel: spatial median 3×3", "pix-gblur2": "pixel: Gaussian blur σ=2"}),
 }
 LABELS = {"": "baseline", **{t: label for _, tags in GROUPS.values() for t, label in tags.items()}}
 GRID = [[("spatial", "clean"), ("long", "clean")],

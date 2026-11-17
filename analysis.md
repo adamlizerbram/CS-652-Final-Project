@@ -79,7 +79,7 @@ E0 = mean squared first-call gate error vs. the matching clean run (pixel config
 
 ## 4. Multiple comparisons
 
-28 paired comparisons (25 variant vs. baseline in findings.md's results table, smed3 vs. med3 on both suites, and StableVLA vs. VLA-Adapter Pro under smed3). Bonferroni threshold 0.05 / 28 = 0.0018.
+30 paired comparisons (27 variant vs. baseline in findings.md's results table, smed3 vs. med3 on both suites, and StableVLA vs. VLA-Adapter Pro under smed3). Bonferroni threshold 0.05 / 30 = 0.0017.
 
 | Passes | Comparison | p |
 |---|---|---|
@@ -94,7 +94,7 @@ E0 = mean squared first-call gate error vs. the matching clean run (pixel config
 | No | Spatial clean pix-med3 (−4.5) | 0.004 |
 | No | Spatial impulse pix-k4 (−11.0) | 0.006 |
 | No | Spatial impulse pix-med3 (+6.0) | 0.088 |
-| No | All gate-side configs (gema-k4, gate-fixed) on every condition; every defocus config; pix-k2 everywhere; Long clean; gaussian pix-smed3; StableVLA vs. VLA-Adapter Pro under smed3 | ≥ 0.29 |
+| No | All gate-side configs (gema-k4, gate-fixed) on every condition; every defocus config; pix-k2 everywhere; Long clean; gaussian pix-smed3 and pix-gblur2; clean pix-gblur2 (0.38); StableVLA vs. VLA-Adapter Pro under smed3 | ≥ 0.29 |
 
 Of the two near misses, pix-k4 impulse is backed by pix-k4's significant clean loss, and med3 clean fits the same lag-cost trend (Section 2).
 
