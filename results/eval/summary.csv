@@ -11,6 +11,7 @@ stablevla,spatial,clean,20,,200,196,0.9800,0.0099
 stablevla,spatial,clean,20,gate-fixed,200,197,0.9850,0.0086
 stablevla,spatial,clean,20,gema-k4,200,197,0.9850,0.0086
 stablevla,spatial,clean,20,ib-off,200,196,0.9800,0.0099
+stablevla,spatial,clean,20,pix-gblur2,200,193,0.9650,0.0130
 stablevla,spatial,clean,20,pix-k2,200,196,0.9800,0.0099
 stablevla,spatial,clean,20,pix-k4,200,181,0.9050,0.0207
 stablevla,spatial,clean,20,pix-med3,200,187,0.9350,0.0174
@@ -25,6 +26,7 @@ stablevla,spatial,defocus_blur-s5,20,pix-med3,200,134,0.6700,0.0332
 stablevla,spatial,defocus_blur-s5,20,pix-smed3,200,129,0.6450,0.0338
 stablevla,spatial,gaussian_noise-s5,2,gate,20,13,0.6500,0.1067
 stablevla,spatial,gaussian_noise-s5,20,,200,149,0.7450,0.0308
+stablevla,spatial,gaussian_noise-s5,20,pix-gblur2,200,151,0.7550,0.0304
 stablevla,spatial,gaussian_noise-s5,20,pix-smed3,200,147,0.7350,0.0312
 stablevla,spatial,impulse_noise-s5,2,gate,20,16,0.8000,0.0894
 stablevla,spatial,impulse_noise-s5,20,,200,161,0.8050,0.0280
