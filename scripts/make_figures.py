@@ -354,7 +354,7 @@ def stage_distortion(path: Path, out: Path, cond: str = "impulse_noise-s5"):
     x = np.arange(len(PROBE_STAGES))
     top = 0.0
     for ax, suite in zip(axes, ("spatial", "long")):
-        ax.axhline(1, color=MUTED, linewidth=0.75, linestyle=":")
+        ax.axhline(1, color=CLEAN, linewidth=1.5, linestyle=":")
         for i, (model, (label, color, ls, filled)) in enumerate(PROBE_MODELS.items()):
             if not all((model, suite, s) in vals for s in PROBE_STAGES):
                 continue
