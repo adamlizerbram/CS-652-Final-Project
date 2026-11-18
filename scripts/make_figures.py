@@ -216,7 +216,7 @@ def all_techniques(runs, out: Path, suite: str = "spatial", cond: str = "impulse
     ax.set_ylim(len(rows) - 0.5, -0.5)
     ax.set_xlim(0, 125)
     ax.set_xticks([0, 25, 50, 75, 100])
-    ax.set_xlabel("success rate (%), 95% CI (Δ vs. baseline)", fontsize=8, color=MUTED)
+    ax.set_xlabel("success rate (%), Wilson 95% CI; label: rate (Δ vs. baseline)", fontsize=8, color=MUTED)
     ax.set_title(f"StableVLA · {suite.capitalize()} · {COND_LABELS[cond]}", fontsize=9, color=INK, loc="left")
     handles = [Patch(color=c, label=g) for g, (c, _) in GROUPS.items()]
     fig.legend(handles=handles + ax.get_lines()[-2:], loc="upper center", ncol=3, frameon=False, fontsize=7.5)
