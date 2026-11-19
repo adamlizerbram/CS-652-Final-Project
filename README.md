@@ -43,11 +43,11 @@ Severity-5 corruption, 200 paired episodes per configuration, exact McNemar test
 
 Requires Linux with an NVIDIA GPU (~4.2 GB memory per eval job), conda and sudo; the install checks for CUDA ([scripts/install_stablevla.sh](scripts/install_stablevla.sh)), so macOS is not supported. Windows should work through WSL2 with an NVIDIA GPU but is untested. Expect ~20 GB of disk and ~30–45 minutes.
 
-### 1. Clone and configure the shell
+### 1. Unzip and configure the shell
 
 ```bash
-git clone https://github.com/adamlizerbram/CS-652-Final-Project.git
-cd CS-652-Final-Project
+unzip CS-652-Final-Project-anonymous.zip
+cd CS-652-Final-Project-anonymous
 
 # Optional: Hugging Face token (see .env.example). .env is gitignored.
 cp .env.example .env && chmod 600 .env
