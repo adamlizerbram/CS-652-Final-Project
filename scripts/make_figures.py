@@ -1,4 +1,4 @@
-"""Write-up figures from results/eval CSVs and results/gate_premise_results.txt.
+"""Write-up figures from results/eval CSVs, results/probe CSVs and results/gate_premise_results.txt.
 
 Usage: python scripts/make_figures.py [--out figures]
 """
@@ -229,24 +229,23 @@ def all_techniques(runs, out: Path, suite: str = "spatial", cond: str = "impulse
 def gate_error_split(path: Path, out: Path):
     if not path.exists():
         return None
-    # The temporal mean k=2 is the pixel config that averages like gate EMA.
-    order = {t: i for i, t in enumerate(["", "pix-k2", "pix-med3", "pix-smed3"])}
-    # Pixel filters leave defocus E0 unchanged, so defocus shows only the baseline.
-    rows = sorted((r for r in parse_gate_premise(path) if r["suite"] == "spatial" and r["tag"] in order
-                   and (r["condition"] == "impulse_noise-s5" or r["tag"] == "")),
-                  key=lambda r: (r["condition"] != "impulse_noise-s5", order[r["tag"]]))
-    if not rows:
-        return None
+    order = ["impulse_noise-s5", "gaussian_noise-s5", "defocus_blur-s5"]
+    sums = {c: np.zeros(4) for c in order}
+    with open(path) as f:
+        for r in csv.DictReader(f):
+            if r["suite"] == "spatial" and r["condition"] in sums:
+                sums[r["condition"]] += [float(r["e0"]), float(r["shift2"]), float(r["var"]), 1]
+    rows = [(c, s[:3] / s[3]) for c, s in sums.items() if s[3]]
     fig, ax = plt.subplots(figsize=(7, 0.42 * len(rows) + 1.2))
-    for y, r in enumerate(rows):
-        shift = max(r["e0"] - r["wobble"], 0.0)
+    for y, (c, (e0, shift, var)) in enumerate(rows):
         ax.barh(y, 100 * shift, height=0.6, color=SHIFT, edgecolor="white", linewidth=1)
-        ax.barh(y, 100 * r["wobble"], left=100 * shift, height=0.6, color=WOBBLE, edgecolor="white", linewidth=1)
-        ax.text(100 * r["e0"] + 0.03, y, f"{100 * r['e0']:.2f}", va="center", fontsize=7.5, color=INK)
-    ax.set_yticks(range(len(rows)), [f"{COND_LABELS[r['condition']]} · {LABELS[r['tag']]}" for r in rows])
+        ax.barh(y, 100 * var, left=100 * shift, height=0.6, color=WOBBLE, edgecolor="white", linewidth=1)
+        ax.text(100 * e0 + 0.03, y, f"{100 * e0:.2f} · {shift / e0:.0%} shift", va="center", fontsize=7.5, color=INK)
+    ax.set_yticks(range(len(rows)), [COND_LABELS[c] for c, _ in rows])
     ax.set_ylim(len(rows) - 0.5, -0.5)
-    ax.set_xlabel("first-call gate error E0 (×10⁻²) = fixed shift² + flicker", fontsize=8, color=MUTED)
-    fig.legend(handles=[Patch(color=SHIFT, label="fixed shift² (not removable by averaging)"), Patch(color=WOBBLE, label="flicker (removable)")],
+    ax.set_xlim(0, 100 * max(e0 for _, (e0, _, _) in rows) * 1.3)
+    ax.set_xlabel("first-call gate error E0 (×10⁻²) = fixed shift² + noise variance", fontsize=8, color=MUTED)
+    fig.legend(handles=[Patch(color=SHIFT, label="fixed shift² (not removable by averaging)"), Patch(color=WOBBLE, label="noise variance (removable)")],
                loc="upper right", ncol=2, frameon=False, fontsize=8)
     style(ax)
     fig.tight_layout(rect=(0, 0, 1, 1 - 0.35 / fig.get_figheight()))
@@ -311,31 +310,34 @@ def horizon_gap(runs, out: Path, cond: str = "impulse_noise-s5"):
     return out
 
 
-def filter_vs_training(model_runs, out: Path, suite: str = "spatial", cond: str = "impulse_noise-s5", tag: str = "pix-smed3"):
-    models = [m for m, runs in model_runs.items() if all((suite, c, t) in runs for c, t in ((cond, ""), (cond, tag), ("clean", "")))]
-    if len(models) < 2:
+def filter_vs_training(model_runs, out: Path, suites=("spatial", "long"), cond: str = "impulse_noise-s5", tag: str = "pix-smed3"):
+    need = lambda runs, suite: all((suite, c, t) in runs for c, t in ((cond, ""), (cond, tag), ("clean", "")))
+    suites = [s for s in suites if sum(need(runs, s) for runs in model_runs.values()) >= 2]
+    if not suites:
         return None
-    fig, ax = plt.subplots(figsize=(5.5, 0.9 * len(models) + 1))
+    models = [m for m, runs in model_runs.items() if all(need(runs, s) for s in suites)]
+    fig, axes = plt.subplots(1, len(suites), figsize=(4.2 * len(suites), 0.9 * len(models) + 1), sharey=True, squeeze=False)
     bars = [("", "no filter", CONFIGS[""][1]), (tag, CONFIGS[tag][0], CONFIGS[tag][1])]
-    for y, model in enumerate(models):
-        runs = model_runs[model]
-        for i, (t, label, color) in enumerate(bars):
-            s = [int(r["success"]) for r in runs[(suite, cond, t)]]
-            lo, hi = wilson(sum(s), len(s))
-            yi = y + (i - 0.5) * 0.36
-            ax.barh(yi, 100 * sum(s) / len(s), height=0.32, color=color, label=label if y == 0 else None)
-            ax.plot([100 * lo, 100 * hi], [yi, yi], color=INK, linewidth=1)
-            ax.text(min(100 * hi + 2, 101), yi, f"{100 * sum(s) / len(s):.1f}", va="center", fontsize=7.5, color=INK)
-        ax.plot([rate(runs[(suite, "clean", "")])] * 2, [y - 0.38, y + 0.38], color=CLEAN, linewidth=1.5, linestyle="--",
-                label="clean, no filter" if y == 0 else None)
-    ax.set_yticks(range(len(models)), [MODEL_LABELS.get(m, m) for m in models])
-    ax.set_ylim(len(models) - 0.5, -0.5)
-    ax.set_xlim(0, 110)
-    ax.set_xticks([0, 25, 50, 75, 100])
-    ax.set_xlabel("success rate (%), 95% CI", fontsize=8, color=MUTED)
-    title(ax, suite, cond)
+    for j, (ax, suite) in enumerate(zip(axes[0], suites)):
+        for y, model in enumerate(models):
+            runs = model_runs[model]
+            for i, (t, label, color) in enumerate(bars):
+                s = [int(r["success"]) for r in runs[(suite, cond, t)]]
+                lo, hi = wilson(sum(s), len(s))
+                yi = y + (i - 0.5) * 0.36
+                ax.barh(yi, 100 * sum(s) / len(s), height=0.32, color=color, label=label if y == 0 and j == 0 else None)
+                ax.plot([100 * lo, 100 * hi], [yi, yi], color=INK, linewidth=1)
+                ax.text(min(100 * hi + 2, 101), yi, f"{100 * sum(s) / len(s):.1f}", va="center", fontsize=7.5, color=INK)
+            ax.plot([rate(runs[(suite, "clean", "")])] * 2, [y - 0.38, y + 0.38], color=CLEAN, linewidth=1.5, linestyle="--",
+                    label="clean, no filter" if y == 0 and j == 0 else None)
+        ax.set_yticks(range(len(models)), [MODEL_LABELS.get(m, m) for m in models])
+        ax.set_ylim(len(models) - 0.5, -0.5)
+        ax.set_xlim(0, 112)
+        ax.set_xticks([0, 25, 50, 75, 100])
+        ax.set_xlabel("success rate (%), 95% CI", fontsize=8, color=MUTED)
+        title(ax, suite, cond)
+        style(ax)
     fig.legend(loc="upper right", ncol=3, frameon=False, fontsize=7.5)
-    style(ax)
     fig.tight_layout(rect=(0, 0, 1, 1 - 0.3 / fig.get_figheight()))
     fig.savefig(out, dpi=200)
     return out
@@ -457,7 +459,7 @@ def main() -> None:
         "paired_outcomes.png": lambda p: paired_outcomes(model_runs, p),
         "horizon_gap.png": lambda p: horizon_gap(runs, p),
         "filter_vs_training.png": lambda p: filter_vs_training(model_runs, p),
-        "gate_error_split.png": lambda p: gate_error_split(gate_premise, p),
+        "gate_error_split.png": lambda p: gate_error_split(args.root / "results/probe/gate_noise_draws.csv", p),
         "gate_error_vs_success.png": lambda p: gate_error_vs_success(runs, gate_premise, p),
         "stage_distortion.png": lambda p: stage_distortion(args.root / "results/probe/stage_distortion.csv", p),
     }
